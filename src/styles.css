@@ -779,6 +779,115 @@ input {
   padding: 6px 10px;
 }
 
+.tape-formula-card {
+  background: var(--yellow);
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tape-formula-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tape-formula-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+
+.guide-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--white);
+  border: 1.5px solid var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.formula-zh-line {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-sub);
+}
+
+.formula-guide-box {
+  margin-top: 4px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--white);
+  border: 1.5px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 4px;
+  border-top: 1.5px dashed rgba(28, 27, 34, 0.2);
+}
+
+.guide-item {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-sub);
+}
+
+.guide-item strong {
+  color: var(--ink);
+  font-weight: 900;
+}
+
+.guide-examples {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1.5px dashed rgba(28, 27, 34, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.guide-ex-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.guide-ex-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.guide-ex-zh {
+  font-weight: 600;
+  color: var(--ink-sub);
+}
+
 .formula-tag {
   font-size: 10.5px;
   font-weight: 900;

@@ -18,6 +18,7 @@ import {
   Gauge,
 } from 'lucide-react';
 import { buildLevelChallenges, getNextLevel } from '../utils/levelBuilder';
+import { PATTERN_GUIDES } from '../data/patternGuides';
 import { calcCurrentStreak } from '../utils/storage';
 import { buildMySnapshot, buildWeChatShareLink, formatStudyDuration } from '../utils/buddySync';
 import { getStageInfo } from '../utils/srsEngine';
@@ -837,8 +838,25 @@ export default function LevelPlay({
                   <span className="formula-tag">句型</span>
                   <span className="formula-text">{current.patternFormula}</span>
                 </div>
-                <div className="logic-zh">{current.patternZh}</div>
-                <div className="logic-tip">{current.nativeTip}</div>
+                <div className="logic-zh">意思：{current.patternZh}</div>
+                {PATTERN_GUIDES[level.id] ? (
+                  <div className="step-guide-list">
+                    <div className="guide-item">
+                      <strong>什么时候用：</strong>
+                      <span>{PATTERN_GUIDES[level.id].when}</span>
+                    </div>
+                    <div className="guide-item">
+                      <strong>括号里怎么填：</strong>
+                      <span>{PATTERN_GUIDES[level.id].how}</span>
+                    </div>
+                    <div className="guide-item">
+                      <strong>小提醒：</strong>
+                      <span>{PATTERN_GUIDES[level.id].tip}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="logic-tip">{current.nativeTip}</div>
+                )}
               </div>
 
               {current.item.chunks && current.item.chunks.length > 0 && (

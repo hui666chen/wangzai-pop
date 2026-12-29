@@ -92,7 +92,7 @@ export const UNITS = [
     title: '没听清，请对方说慢点',
     canDo: '让对方放慢语速、重复一遍，或者写下来',
     duration: '2-3 分钟',
-    patternFormula: 'Sorry, could you [动作] for me?',
+    patternFormula: 'Sorry, could you [动作]?',
     patternZh: '不好意思，您能帮我[做某事]吗？',
     nativeTip:
       '真实交流最怕听不懂装懂！老外语速快时，用「Sorry, could you...」开头既礼貌又大方，对方 99% 会微笑放慢语速配合你。',
@@ -1564,7 +1564,7 @@ export const UNITS = [
     title: '展会搭话：介绍产品、留住客户',
     canDo: '快速报出主营产品，邀请路过的买家看看样品或目录',
     duration: '2-3 分钟',
-    patternFormula: 'We make [产品]. Would you like to check [诱饵]?',
+    patternFormula: 'We make [产品]. Would you like to check [样品/爆款]?',
     patternZh: '我们做[产品]的。您想看看[爆款/样品]吗？',
     nativeTip:
       '老外逛展一天路过几百家摊位，最怕被硬拉。先用「We make...」3 个词亮清你是源头生产商，再温和问一句「Would you like to check our best seller?」，既专业又有礼貌！',
@@ -1927,8 +1927,8 @@ export const UNITS = [
     title: '客户砍价：守住底价，换个方式让利',
     canDo: '直接拒绝过低报价，改用免样费或小试单促成合作',
     duration: '2-3 分钟',
-    patternFormula: 'That price is too low, but I can [给个小甜头] for you.',
-    patternZh: '那个价实在太低了，但我可以帮您[给一个小优惠]。',
+    patternFormula: 'That price is too low, but I can [给个替代优惠].',
+    patternZh: '那个价实在太低了，但我可以[给一个小优惠]。',
     nativeTip:
       '老外砍价像呼吸一样自然！谈判第一秘诀：别只说「No」（气氛瞬间僵掉），也别轻易降底价，用「but I can...」换一种小福利（免样费、送备品、先小试单）成交率飙升！',
     hero: {
