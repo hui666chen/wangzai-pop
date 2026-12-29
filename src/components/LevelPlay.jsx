@@ -18,7 +18,6 @@ import {
   Gauge,
 } from 'lucide-react';
 import { buildLevelChallenges, getNextLevel } from '../utils/levelBuilder';
-import { PATTERN_GUIDES } from '../data/patternGuides';
 import { calcCurrentStreak } from '../utils/storage';
 import { buildMySnapshot, buildWeChatShareLink, formatStudyDuration } from '../utils/buddySync';
 import { getStageInfo } from '../utils/srsEngine';
@@ -46,6 +45,7 @@ import {
 } from '../utils/chime';
 import WordChipLine from './WordChipLine';
 import MascotWangzai from './MascotWangzai';
+import PatternExplainer from './PatternExplainer';
 
 function renderRhythm(rhythmText) {
   if (!rhythmText) return null;
@@ -833,31 +833,16 @@ export default function LevelPlay({
           {/* ==================== STEP 1: PATTERN & CHUNK SHADOWING ==================== */}
           {current.kind === 'pattern_shadow' && (
             <div className="step-stack">
-              <div className="logic-box">
-                <div className="tape-formula-bar">
-                  <span className="formula-tag">句型</span>
-                  <span className="formula-text">{current.patternFormula}</span>
-                </div>
-                <div className="logic-zh">意思：{current.patternZh}</div>
-                {PATTERN_GUIDES[level.id] ? (
-                  <div className="step-guide-list">
-                    <div className="guide-item">
-                      <strong>什么时候用：</strong>
-                      <span>{PATTERN_GUIDES[level.id].when}</span>
-                    </div>
-                    <div className="guide-item">
-                      <strong>括号里怎么填：</strong>
-                      <span>{PATTERN_GUIDES[level.id].how}</span>
-                    </div>
-                    <div className="guide-item">
-                      <strong>小提醒：</strong>
-                      <span>{PATTERN_GUIDES[level.id].tip}</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="logic-tip">{current.nativeTip}</div>
-                )}
-              </div>
+              <PatternExplainer
+                key={level.id}
+                unitId={level.id}
+                patternFormula={current.patternFormula}
+                patternZh={current.patternZh}
+                drills={level.drills || []}
+                speechRate={state.speechRate}
+                voiceName={state.voiceName}
+                defaultOpen={true}
+              />
 
               {current.item.chunks && current.item.chunks.length > 0 && (
                 <div>

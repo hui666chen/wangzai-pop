@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import { Play, ChevronRight, Disc3, Check, RotateCw, Volume2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Play, ChevronRight, Disc3, Check, RotateCw, Volume2 } from 'lucide-react';
 import { CHAPTERS, ORDERED_LEVELS } from '../utils/levelBuilder';
-import { PATTERN_GUIDES } from '../data/patternGuides';
 import { getLocalDateStr } from '../utils/storage';
 import { HOME_GREETINGS, pickRandom } from '../data/encouragements';
 import { speakText } from '../utils/speech';
 import CheckInCard from './CheckInCard';
 import BuddySpace from './BuddySpace';
 import MascotWangzai from './MascotWangzai';
+import PatternExplainer from './PatternExplainer';
 
 export default function LevelMap({
   state,
@@ -23,7 +23,6 @@ export default function LevelMap({
   const [preferredStage, setPreferredStage] = useState('auto');
   const [manualLevelId, setManualLevelId] = useState('');
   const [showTapeDeck, setShowTapeDeck] = useState(false);
-  const [showUsageGuide, setShowUsageGuide] = useState(false);
 
   const checkedToday = (state.checkInDates || []).includes(getLocalDateStr());
 
@@ -40,8 +39,6 @@ export default function LevelMap({
 
   const todayChapter =
     CHAPTERS.find((c) => c.id === todayCard.stageId) || CHAPTERS[0];
-
-  const todayGuide = PATTERN_GUIDES[todayCard.id] || null;
 
   const stageUnits =
     preferredStage === 'auto'
@@ -112,60 +109,16 @@ export default function LevelMap({
             <div className="tape-zh">{todayCard.hero.zh}</div>
           </div>
 
-          <div className="tape-formula-card">
-            <div className="tape-formula-top">
-              <div className="tape-formula-left">
-                <span className="formula-tag">句型</span>
-                <span className="formula-text">{todayCard.patternFormula}</span>
-              </div>
-              <button
-                type="button"
-                className="guide-toggle-btn"
-                onClick={() => setShowUsageGuide((v) => !v)}
-              >
-                <span>{showUsageGuide ? '收起' : '怎么用'}</span>
-                {showUsageGuide ? <ChevronUp size={13} strokeWidth={2.6} /> : <ChevronDown size={13} strokeWidth={2.6} />}
-              </button>
-            </div>
-            <div className="formula-zh-line">意思：{todayCard.patternZh}</div>
-
-            {showUsageGuide && todayGuide && (
-              <div className="formula-guide-box">
-                <div className="guide-item">
-                  <strong>什么时候用：</strong>
-                  <span>{todayGuide.when}</span>
-                </div>
-                <div className="guide-item">
-                  <strong>括号里怎么填：</strong>
-                  <span>{todayGuide.how}</span>
-                </div>
-                {todayCard.drills && todayCard.drills.length > 0 && (
-                  <div className="guide-examples">
-                    <div className="guide-ex-label">直接套用例子（点一下听原声）：</div>
-                    {todayCard.drills.slice(0, 2).map((d, dI) => (
-                      <button
-                        key={dI}
-                        type="button"
-                        className="guide-ex-btn"
-                        onClick={() =>
-                          speakText(d.fullEn, {
-                            rate: state.speechRate,
-                            voiceName: state.voiceName,
-                          })
-                        }
-                      >
-                        <Volume2 size={12} strokeWidth={2.5} style={{ flexShrink: 0, marginTop: 2 }} />
-                        <span>
-                          <strong>{d.fullEn}</strong>
-                          <span className="guide-ex-zh"> — {d.fullZh}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <PatternExplainer
+            key={todayCard.id}
+            unitId={todayCard.id}
+            patternFormula={todayCard.patternFormula}
+            patternZh={todayCard.patternZh}
+            drills={todayCard.drills || []}
+            speechRate={state.speechRate}
+            voiceName={state.voiceName}
+            defaultOpen={false}
+          />
 
           <button
             type="button"
