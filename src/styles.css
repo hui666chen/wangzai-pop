@@ -1033,8 +1033,8 @@ input {
   border-top: var(--border);
   padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
 }
 
 .wz-nav-btn {

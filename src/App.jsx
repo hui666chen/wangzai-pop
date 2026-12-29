@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   Disc3,
   Library,
-  MessageSquare,
   SlidersHorizontal,
 } from 'lucide-react';
 import { getLevelById } from './utils/levelBuilder';
@@ -27,7 +26,6 @@ import { playGentleSuccess, playSoftTap } from './utils/chime';
 import LevelMap from './components/LevelMap';
 import LevelPlay from './components/LevelPlay';
 import NotebookView from './components/NotebookView';
-import FreeChatView from './components/FreeChatView';
 import SettingsView from './components/SettingsView';
 
 export default function App() {
@@ -343,15 +341,6 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'chat' && (
-              <FreeChatView
-                state={state}
-                onUpdateAiConfig={(cfg) => updateSetting('aiConfig', cfg)}
-                onAddToReview={handleAddToReview}
-                onSentencePracticed={() => handleChallengePassed(5)}
-              />
-            )}
-
             {activeTab === 'settings' && (
               <SettingsView
                 state={state}
@@ -393,18 +382,6 @@ export default function App() {
             <Library size={18} strokeWidth={2.5} />
             <span>复习本</span>
             {activeReviews.length > 0 && <span className="wz-nav-badge">{activeReviews.length}</span>}
-          </button>
-
-          <button
-            type="button"
-            className={`wz-nav-btn ${activeTab === 'chat' ? 'active' : ''}`}
-            onClick={() => {
-              stopSpeaking();
-              setActiveTab('chat');
-            }}
-          >
-            <MessageSquare size={18} strokeWidth={2.5} />
-            <span>自由聊</span>
           </button>
 
           <button
