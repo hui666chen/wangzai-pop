@@ -20,7 +20,7 @@ import {
   buildMySnapshot,
   syncWithPrivateGist,
 } from './utils/buddySync';
-import { decodeBackupCode, mergeAccountStates } from './utils/accountSync';
+import { mergeAccountStates } from './utils/accountSync';
 import { getDueSrsPhrases, recordSrsResult } from './utils/srsEngine';
 import { stopSpeaking } from './utils/speech';
 import { playGentleSuccess, playSoftTap } from './utils/chime';
@@ -118,13 +118,31 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Auto-sync on launch if cloudSync is already configured
+  // Auto-sync on launch AND whenever user switches back to the tab/app
   useEffect(() => {
-    if (stateRef.current.cloudSync?.gistId && stateRef.current.cloudSync?.token) {
-      runCloudSync({ silent: true });
-    }
+    const syncIfEnabled = () => {
+      if (stateRef.current.cloudSync?.gistId && stateRef.current.cloudSync?.token) {
+        runCloudSync({ silent: true });
+      }
+    };
+    syncIfEnabled();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncIfEnabled();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Debounced silent cloud auto-save whenever user data changes (always-on once bound!)
+  useEffect(() => {
+    if (!state.cloudSync?.gistId || !state.cloudSync?.token || !state.updatedAt) return undefined;
+    const timer = window.setTimeout(() => {
+      runCloudSync({ silent: true });
+    }, 2500);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.updatedAt]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -138,19 +156,6 @@ export default function App() {
   const updateSetting = (key, value) => {
     playSoftTap(state.soundEnabled);
     setState((prev) => ({ ...prev, [key]: value, updatedAt: Date.now() }));
-  };
-
-  const handleImportBackupCode = (rawCode) => {
-    const decoded = decodeBackupCode(rawCode);
-    if (!decoded) {
-      showToast('存档码格式不对，请确认完整复制了 WZ1:... 整段内容');
-      return false;
-    }
-    setState((prev) => mergeAccountStates(prev, decoded));
-    const days = (decoded.checkInDates || []).length;
-    const lessons = Object.keys(decoded.levelStars || {}).length;
-    showToast(`存档已合并恢复（含 ${days} 天打卡、${lessons} 课进度）`);
-    return true;
   };
 
   const handleChallengePassed = (beansDelta = 10) => {
@@ -400,7 +405,6 @@ export default function App() {
                 onUpdateSetting={updateSetting}
                 onUpdateCloudSync={(cloudSync) => setState((prev) => ({ ...prev, cloudSync }))}
                 onSyncCloudNow={(cfg) => runCloudSync({ overrideCfg: cfg, silent: false })}
-                onImportBackup={handleImportBackupCode}
                 onToast={showToast}
                 onResetProgress={() => {
                   setState({ ...DEFAULT_STATE });

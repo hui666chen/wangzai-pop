@@ -7,13 +7,11 @@ import {
   Check,
   Cloud,
   RefreshCw,
-  Copy,
-  Upload,
   Link2,
   ExternalLink,
+  Sliders,
 } from 'lucide-react';
 import { speakText } from '../utils/speech';
-import { encodeBackupCode } from '../utils/accountSync';
 import { buildCloudInviteLink } from '../utils/buddySync';
 
 export default function SettingsView({
@@ -24,68 +22,48 @@ export default function SettingsView({
   onUpdateSetting,
   onUpdateCloudSync,
   onSyncCloudNow,
-  onImportBackup,
   onToast,
   onResetProgress,
 }) {
   const [confirmReset, setConfirmReset] = useState(false);
 
-  // Cloud Auto-Sync (Private GitHub Gist)
   const [gistId, setGistId] = useState(state.cloudSync?.gistId || '54af096ac3fd8da75da41edea01001df');
   const [token, setToken] = useState(state.cloudSync?.token || '');
   const [seat, setSeat] = useState(state.cloudSync?.seat || 'A');
   const hasCloud = Boolean(state.cloudSync?.gistId && state.cloudSync?.token);
+  const [editingCloud, setEditingCloud] = useState(!hasCloud);
 
-  // Zero-Config Portable Backup Code (WZ1:...)
-  const [importInput, setImportInput] = useState('');
-  const [showImportBox, setShowImportBox] = useState(false);
-
-  const handleSaveCloud = async () => {
+  const handleEnableCloud = async () => {
     const clean = { gistId: gistId.trim(), token: token.trim(), seat };
+    if (!clean.gistId || !clean.token) {
+      if (onToast) onToast('请先填入 Token');
+      return;
+    }
     onUpdateCloudSync(clean);
-    if (clean.gistId && clean.token && onSyncCloudNow) {
-      await onSyncCloudNow(clean);
-    } else if (onToast) {
-      onToast('请填完整 Gist ID 和 Token 再同步');
+    if (onSyncCloudNow) {
+      const res = await onSyncCloudNow(clean);
+      if (res?.ok) setEditingCloud(false);
     }
   };
 
   const handleCopyDeviceLink = async (targetSeat, label) => {
-    const cleanId = (gistId || state.cloudSync?.gistId || '').trim();
-    const cleanToken = (token || state.cloudSync?.token || '').trim();
+    const cleanId = (state.cloudSync?.gistId || gistId || '').trim();
+    const cleanToken = (state.cloudSync?.token || token || '').trim();
     if (!cleanId || !cleanToken) {
-      if (onToast) onToast('请先填入 Token 并保存');
+      if (onToast) onToast('请先开启自动存档');
       return;
     }
     const url = buildCloudInviteLink({ gistId: cleanId, token: cleanToken, friendSeat: targetSeat });
+    const mySeat = state.cloudSync?.seat || seat;
     const text =
-      targetSeat === seat
-        ? `【旺仔口语 · 同步到我的另一台设备】点开链接自动恢复全部打卡、课程和复习本：${url}`
-        : `【旺仔口语 · 好友自动同步】点一下自动绑定好友席位（不用注册 GitHub）：${url}`;
+      targetSeat === mySeat
+        ? `【旺仔口语 · 同步到我的另一台设备】点开链接即自动同步全部打卡和学习进度：${url}`
+        : `【旺仔口语 · 邀请一起打卡】点开链接直接加入，不用注册账号：${url}`;
     try {
       await navigator.clipboard.writeText(text);
-      if (onToast) onToast(`已复制「${label}」一键链接，发到微信点开即可`);
+      if (onToast) onToast(`已复制「${label}」链接，发微信点开就行`);
     } catch {
       window.prompt('复制下面链接发到微信：', text);
-    }
-  };
-
-  const handleCopyBackupCode = async () => {
-    const code = encodeBackupCode(state);
-    try {
-      await navigator.clipboard.writeText(code);
-      if (onToast) onToast('已复制完整存档码，发给微信文件传输助手就能随时恢复');
-    } catch {
-      window.prompt('复制你的完整存档码：', code);
-    }
-  };
-
-  const handleDoImport = () => {
-    if (!importInput.trim()) return;
-    const ok = onImportBackup && onImportBackup(importInput);
-    if (ok) {
-      setImportInput('');
-      setShowImportBox(false);
     }
   };
 
@@ -95,146 +73,146 @@ export default function SettingsView({
 
   return (
     <div className="wz-stack">
-      {/* 1. Full Account Sync (Multi-Device Cloud + Zero-Config Backup Code) */}
+      {/* 1. Single Clean Always-On Cloud Auto-Save Card */}
       <section className="neo-card vault-head">
         <div className="tape-band" style={{ background: '#A5F3C4' }}>
-          <span className="tape-code">账号数据同步</span>
+          <span className="tape-code">云端自动存档</span>
           <span className="tape-stage-label">
-            {hasCloud ? (lastSyncStr ? `已同步 ${lastSyncStr}` : '云同步已开') : '手机 & 电脑互通'}
+            {hasCloud ? (lastSyncStr ? `自动同步中 · ${lastSyncStr}` : '已开启') : '未绑定'}
           </span>
         </div>
 
         <div className="vault-head-body wz-stack">
-          {/* Mode A: Zero-Config Portable Backup Code */}
-          <div className="sync-subcard">
-            <div className="between-row">
-              <span className="mono-tag yellow">方式 1 · 一键存档码（免配置）</span>
-            </div>
-            <div className="setting-sub">
-              不配任何账号也能用：复制存档码发给微信文件传输助手，在另一台设备粘贴即可合并全部打卡、已学课程和复习本。
-            </div>
-            <div className="sync-link-row">
-              <button type="button" className="neo-btn yellow" onClick={handleCopyBackupCode}>
-                <Copy size={14} strokeWidth={2.5} /> 复制我的存档码
-              </button>
-              <button
-                type="button"
-                className="neo-btn"
-                onClick={() => setShowImportBox((v) => !v)}
-              >
-                <Upload size={14} strokeWidth={2.5} /> {showImportBox ? '收起输入框' : '粘贴恢复存档'}
-              </button>
-            </div>
+          {hasCloud && !editingCloud ? (
+            <>
+              <div className="between-row">
+                <div className="setting-sub" style={{ marginTop: 0 }}>
+                  自动存档一直开着，学完每课都会自动同步到你的所有设备（当前：{seat === 'A' ? '我' : '好友'}）。
+                </div>
+                <button
+                  type="button"
+                  className="neo-mini-btn mint"
+                  onClick={() => onSyncCloudNow && onSyncCloudNow()}
+                  disabled={syncingCloud}
+                  title="立即同步一次"
+                >
+                  <RefreshCw size={13} strokeWidth={2.5} className={syncingCloud ? 'spin' : ''} />
+                </button>
+              </div>
 
-            {showImportBox && (
-              <div className="wz-stack" style={{ gap: 8, marginTop: 4 }}>
-                <textarea
+              <div className="sync-link-row">
+                <button
+                  type="button"
+                  className="neo-btn sky"
+                  onClick={() => handleCopyDeviceLink(state.cloudSync?.seat || 'A', '同步到我的手机')}
+                >
+                  <Smartphone size={14} strokeWidth={2.5} /> 同步到我的手机
+                </button>
+                <button
+                  type="button"
+                  className="neo-btn yellow"
+                  onClick={() =>
+                    handleCopyDeviceLink(
+                      (state.cloudSync?.seat || 'A') === 'A' ? 'B' : 'A',
+                      '发给 1 位好友'
+                    )
+                  }
+                >
+                  <Link2 size={14} strokeWidth={2.5} /> 发给 1 位好友
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="text-switch-btn"
+                  onClick={() => setEditingCloud(true)}
+                >
+                  <Sliders size={12} strokeWidth={2.5} /> 修改绑定配置
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="between-row">
+                <span className="setting-sub" style={{ marginTop: 0 }}>
+                  填一次 Token 开启后就一直自动存档，手机和电脑无缝同步，不用手动备份。
+                </span>
+                <a
+                  href="https://github.com/settings/tokens/new?description=Wangzai-Sync&scopes=gist"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="neo-mini-btn text-btn yellow"
+                  style={{ textDecoration: 'none', flexShrink: 0 }}
+                >
+                  <span>去生成 Token</span>
+                  <ExternalLink size={12} strokeWidth={2.5} />
+                </a>
+              </div>
+
+              <div className="drawer-row">
+                <span className="drawer-label">GitHub Token（点右上角按钮，只勾 gist，滚到底点绿键复制）</span>
+                <input
+                  type="password"
                   className="neo-input mono"
-                  rows={3}
-                  value={importInput}
-                  onChange={(e) => setImportInput(e.target.value)}
-                  placeholder="把 WZ1:... 开头的存档码粘贴到这里"
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  placeholder="粘贴 ghp_... 开头的 Token"
                 />
-                <button type="button" className="neo-btn mint" onClick={handleDoImport}>
-                  <Check size={14} strokeWidth={2.6} /> 合并并恢复全部记录
-                </button>
               </div>
-            )}
-          </div>
 
-          {/* Mode B: Free Private GitHub Gist Auto-Sync */}
-          <div className="sync-subcard">
-            <div className="between-row">
-              <span className="mono-tag sky">方式 2 · 免费云端自动同步</span>
-              <a
-                href="https://github.com/settings/tokens/new?description=Wangzai-Sync&scopes=gist"
-                target="_blank"
-                rel="noreferrer"
-                className="text-switch-btn"
-                style={{ textDecoration: 'none' }}
-              >
-                <span>去生成 Token</span>
-                <ExternalLink size={12} strokeWidth={2.5} />
-              </a>
-            </div>
-            <div className="setting-sub">
-              用你自己的私密 GitHub Gist 当免费云盘：填一次 Token，电脑和手机学完自动同步完整进度，还能顺带给 1 位好友互看打卡。
-            </div>
-
-            <div className="drawer-row">
-              <span className="drawer-label">私密 Gist ID（已预填你的专属云盘）</span>
-              <input
-                type="text"
-                className="neo-input mono"
-                value={gistId}
-                onChange={(e) => setGistId(e.target.value)}
-              />
-            </div>
-
-            <div className="drawer-row">
-              <span className="drawer-label">GitHub Token（点右上角链接，只勾 gist，直接点最底下绿按钮复制）</span>
-              <input
-                type="password"
-                className="neo-input mono"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder="ghp_..."
-              />
-            </div>
-
-            <div className="drawer-row">
-              <span className="drawer-label">当前设备归属</span>
-              <div className="tag-pick-row">
-                <button
-                  type="button"
-                  className={`neo-chip ${seat === 'A' ? 'active' : ''}`}
-                  onClick={() => setSeat('A')}
-                >
-                  我（席位 A）
-                </button>
-                <button
-                  type="button"
-                  className={`neo-chip ${seat === 'B' ? 'active' : ''}`}
-                  onClick={() => setSeat('B')}
-                >
-                  好友（席位 B）
-                </button>
+              <div className="drawer-row">
+                <span className="drawer-label">专属云盘 ID（已自动填好，不用改）</span>
+                <input
+                  type="text"
+                  className="neo-input mono"
+                  value={gistId}
+                  onChange={(e) => setGistId(e.target.value)}
+                />
               </div>
-            </div>
 
-            <div className="sync-link-row">
-              <button
-                type="button"
-                className="neo-btn ink"
-                onClick={handleSaveCloud}
-                disabled={syncingCloud}
-              >
-                {syncingCloud ? (
-                  <RefreshCw size={14} strokeWidth={2.5} className="spin" />
-                ) : (
-                  <Cloud size={14} strokeWidth={2.5} />
+              <div className="drawer-row">
+                <span className="drawer-label">当前设备是谁在用</span>
+                <div className="tag-pick-row">
+                  <button
+                    type="button"
+                    className={`neo-chip ${seat === 'A' ? 'active' : ''}`}
+                    onClick={() => setSeat('A')}
+                  >
+                    我（席位 A）
+                  </button>
+                  <button
+                    type="button"
+                    className={`neo-chip ${seat === 'B' ? 'active' : ''}`}
+                    onClick={() => setSeat('B')}
+                  >
+                    好友（席位 B）
+                  </button>
+                </div>
+              </div>
+
+              <div className="sync-link-row">
+                {hasCloud && (
+                  <button type="button" className="neo-btn" onClick={() => setEditingCloud(false)}>
+                    取消
+                  </button>
                 )}
-                <span>{hasCloud ? '立即同步云端' : '保存并开启自动同步'}</span>
-              </button>
-            </div>
-
-            <div className="sync-link-row">
-              <button
-                type="button"
-                className="neo-btn sky"
-                onClick={() => handleCopyDeviceLink(seat, '同步到我的手机/电脑')}
-              >
-                <Smartphone size={14} strokeWidth={2.5} /> 复制到我的手机（同账号）
-              </button>
-              <button
-                type="button"
-                className="neo-btn yellow"
-                onClick={() => handleCopyDeviceLink(seat === 'A' ? 'B' : 'A', '好友绑定')}
-              >
-                <Link2 size={14} strokeWidth={2.5} /> 复制给好友（免账号）
-              </button>
-            </div>
-          </div>
+                <button
+                  type="button"
+                  className="neo-btn ink"
+                  onClick={handleEnableCloud}
+                  disabled={syncingCloud}
+                >
+                  {syncingCloud ? (
+                    <RefreshCw size={14} strokeWidth={2.5} className="spin" />
+                  ) : (
+                    <Cloud size={14} strokeWidth={2.5} />
+                  )}
+                  <span>开启自动存档</span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </section>
 
