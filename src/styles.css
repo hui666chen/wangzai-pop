@@ -1839,6 +1839,33 @@ input {
   margin-top: 2px;
 }
 
+.sync-subcard {
+  padding: 11px;
+  border-radius: 13px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sync-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.sync-link-row .neo-btn {
+  flex: 1 1 auto;
+  font-size: 12px;
+  padding: 8px 10px;
+}
+
+textarea.neo-input {
+  resize: vertical;
+  line-height: 1.4;
+}
+
 .between-row {
   display: flex;
   align-items: center;

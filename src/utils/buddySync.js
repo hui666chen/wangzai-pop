@@ -4,6 +4,7 @@
 //   2) True Real-Time Auto-Sync via a Private 2-Seat GitHub Gist (optional, both phones enter Gist ID + Token once in localStorage)
 
 import { getLocalDateStr, calcCurrentStreak } from './storage';
+import { extractAccountBackup, mergeAccountStates } from './accountSync';
 
 export function formatStudyDuration(seconds = 0) {
   const s = Math.max(0, Math.round(seconds || 0));
@@ -154,11 +155,14 @@ export function readCloudInviteFromUrlHash() {
   }
 }
 
-// ---------------- Optional Real-Time 2-Seat Cloud Sync (Private GitHub Gist) ----------------
-// Stores ONLY 2 seats ("A" and "B") inside a private gist owned by the user.
-// Never hardcoded in source code; token stays strictly in each user's localStorage.
+// ---------------- Full Multi-Device Account + 2-Seat Buddy Cloud Sync (Private GitHub Gist) ----------------
+// Stores:
+//   room.slots["A" | "B"]    -> lightweight buddy status card (today check-in, study time, streak)
+//   room.accounts["A" | "B"] -> full personal account backup (check-in calendar, lessons, SRS vault, favorites)
+// So your own PC & Phone (both Seat A) auto-merge and stay 100% in sync, while your friend (Seat B) gets
+// their own full backup AND mutual daily check-in visibility!
 
-export async function syncWithPrivateGist({ gistId, token, seat, mySnapshot }) {
+export async function syncWithPrivateGist({ gistId, token, seat, fullState, mySnapshot }) {
   if (!gistId || !token) return { ok: false, error: '未配置云同步信息' };
   const cleanId = gistId.trim();
   const cleanToken = token.trim();
@@ -177,14 +181,26 @@ export async function syncWithPrivateGist({ gistId, token, seat, mySnapshot }) {
     }
     const gistData = await getRes.json();
     const fileName = Object.keys(gistData.files || {})[0] || 'softspeak_room.json';
-    let room = { slots: {} };
+    let room = { slots: {}, accounts: {} };
     try {
-      room = JSON.parse(gistData.files[fileName]?.content || '{"slots":{}}');
+      room = JSON.parse(gistData.files[fileName]?.content || '{"slots":{},"accounts":{}}');
     } catch {
-      room = { slots: {} };
+      room = { slots: {}, accounts: {} };
     }
     if (!room.slots) room.slots = {};
-    room.slots[mySeat] = mySnapshot;
+    if (!room.accounts) room.accounts = {};
+
+    // Merge remote backup for MY seat with my local state so PC & phone stay seamlessly synced!
+    const remoteMyAccount = room.accounts[mySeat] || null;
+    const mergedState = fullState
+      ? mergeAccountStates(fullState, remoteMyAccount)
+      : null;
+
+    const latestSnapshot = mergedState ? buildMySnapshot(mergedState) : mySnapshot;
+    room.slots[mySeat] = latestSnapshot;
+    if (mergedState) {
+      room.accounts[mySeat] = extractAccountBackup(mergedState);
+    }
 
     const patchRes = await fetch(`https://api.github.com/gists/${cleanId}`, {
       method: 'PATCH',
@@ -204,21 +220,25 @@ export async function syncWithPrivateGist({ gistId, token, seat, mySnapshot }) {
     }
 
     const rawBuddy = room.slots[buddySeat] || null;
-    if (!rawBuddy) {
-      return { ok: true, buddy: null, message: '已上传你的状态，等待搭子在另一台手机同步～' };
-    }
-    const today = getLocalDateStr();
-    const sameDay = rawBuddy.todayDate === today;
-    return {
-      ok: true,
-      buddy: {
+    let buddy = null;
+    if (rawBuddy) {
+      const today = getLocalDateStr();
+      const sameDay = rawBuddy.todayDate === today;
+      buddy = {
         ...rawBuddy,
         checkedToday: sameDay ? Boolean(rawBuddy.checkedToday) : false,
         todaySeconds: sameDay ? Number(rawBuddy.todaySeconds || 0) : 0,
-      },
-      message: '已实时同步双人打卡状态 ✨',
+      };
+    }
+
+    return {
+      ok: true,
+      mergedState,
+      buddy,
+      restoredFromCloud: Boolean(remoteMyAccount),
+      message: buddy ? '已同步自己的账号进度和好友打卡' : '已同步自己的账号进度到云端',
     };
   } catch {
-    return { ok: false, error: '网络暂时不通，可以先用一键微信链接同步～' };
+    return { ok: false, error: '网络暂时不通，可以先用存档码手动备份' };
   }
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Disc3,
   Library,
@@ -20,6 +20,7 @@ import {
   buildMySnapshot,
   syncWithPrivateGist,
 } from './utils/buddySync';
+import { decodeBackupCode, mergeAccountStates } from './utils/accountSync';
 import { getDueSrsPhrases, recordSrsResult } from './utils/srsEngine';
 import { stopSpeaking } from './utils/speech';
 import { playGentleSuccess, playSoftTap } from './utils/chime';
@@ -34,6 +35,10 @@ export default function App() {
   const [playingLevelId, setPlayingLevelId] = useState(null);
   const [toast, setToast] = useState('');
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [syncingCloud, setSyncingCloud] = useState(false);
+
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   useEffect(() => {
     saveState(state);
@@ -43,49 +48,80 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [activeTab, playingLevelId]);
 
-  // Auto-import buddy status (#buddy=...) OR one-tap auto-sync room invite (#sync=...)
+  const showToast = (msg) => {
+    setToast(msg);
+    window.clearTimeout(window.__wzToastTimer);
+    window.__wzToastTimer = window.setTimeout(() => setToast(''), 3000);
+  };
+
+  // Full multi-device account + 2-seat buddy sync against the user's Private GitHub Gist
+  const runCloudSync = async ({ overrideCfg = null, sourceState = null, silent = false } = {}) => {
+    const baseState = sourceState || stateRef.current;
+    const cfg = overrideCfg || baseState.cloudSync;
+    if (!cfg?.gistId || !cfg?.token) {
+      return { ok: false, error: '未配置云同步信息' };
+    }
+    setSyncingCloud(true);
+    const res = await syncWithPrivateGist({
+      gistId: cfg.gistId,
+      token: cfg.token,
+      seat: cfg.seat || 'A',
+      fullState: baseState,
+      mySnapshot: buildMySnapshot(baseState),
+    });
+    setSyncingCloud(false);
+
+    if (res.ok) {
+      setState((curr) => {
+        const merged = res.mergedState ? mergeAccountStates(curr, res.mergedState) : curr;
+        return {
+          ...merged,
+          cloudSync: cfg,
+          buddy: res.buddy || curr.buddy,
+          lastCloudSyncAt: Date.now(),
+        };
+      });
+      if (!silent) {
+        showToast(res.message || '账号进度已同步到云端');
+      }
+    } else if (!silent) {
+      showToast(`同步失败：${res.error || '请检查网络或 Token'}`);
+    }
+    return res;
+  };
+
+  // Auto-import buddy status (#buddy=...) OR one-tap device/friend sync link (#sync=...)
   useEffect(() => {
     const cloudInvite = readCloudInviteFromUrlHash();
     if (cloudInvite) {
-      setState((prev) => {
-        const next = { ...prev, cloudSync: cloudInvite };
-        syncWithPrivateGist({
-          gistId: cloudInvite.gistId,
-          token: cloudInvite.token,
-          seat: cloudInvite.seat,
-          mySnapshot: buildMySnapshot(next),
-        }).then((res) => {
-          if (res.ok && res.buddy) {
-            setState((curr) => ({ ...curr, buddy: res.buddy }));
-          }
-        });
-        return next;
+      const nextState = { ...stateRef.current, cloudSync: cloudInvite };
+      setState(nextState);
+      runCloudSync({ overrideCfg: cloudInvite, sourceState: nextState, silent: true }).then((res) => {
+        if (res.ok) {
+          showToast(
+            res.restoredFromCloud
+              ? `已自动绑定（席位 ${cloudInvite.seat}）并同步你的全部学习记录`
+              : `已自动绑定云同步（席位 ${cloudInvite.seat}）`
+          );
+        } else {
+          showToast(`绑定配置已保存，但暂时连不上云端：${res.error || ''}`);
+        }
       });
-      setToast(`已自动绑定双人实时同步（席位 ${cloudInvite.seat}）`);
-      window.setTimeout(() => setToast(''), 3600);
       return;
     }
 
     const incoming = readBuddyFromUrlHash();
     if (incoming) {
       setState((prev) => ({ ...prev, buddy: incoming }));
-      setToast(`已同步「${incoming.name}」的今日打卡和学习时长`);
-      window.setTimeout(() => setToast(''), 3200);
+      showToast(`已同步「${incoming.name}」的今日打卡和学习时长`);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Auto-sync on launch if cloudSync is already configured
   useEffect(() => {
-    if (state.cloudSync?.gistId && state.cloudSync?.token) {
-      syncWithPrivateGist({
-        gistId: state.cloudSync.gistId,
-        token: state.cloudSync.token,
-        seat: state.cloudSync.seat,
-        mySnapshot: buildMySnapshot(state),
-      }).then((res) => {
-        if (res.ok && res.buddy) {
-          setState((prev) => ({ ...prev, buddy: res.buddy }));
-        }
-      });
+    if (stateRef.current.cloudSync?.gistId && stateRef.current.cloudSync?.token) {
+      runCloudSync({ silent: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -99,21 +135,29 @@ export default function App() {
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
-  const showToast = (msg) => {
-    setToast(msg);
-    window.clearTimeout(window.__wzToastTimer);
-    window.__wzToastTimer = window.setTimeout(() => setToast(''), 2800);
-  };
-
   const updateSetting = (key, value) => {
     playSoftTap(state.soundEnabled);
-    setState((prev) => ({ ...prev, [key]: value }));
+    setState((prev) => ({ ...prev, [key]: value, updatedAt: Date.now() }));
+  };
+
+  const handleImportBackupCode = (rawCode) => {
+    const decoded = decodeBackupCode(rawCode);
+    if (!decoded) {
+      showToast('存档码格式不对，请确认完整复制了 WZ1:... 整段内容');
+      return false;
+    }
+    setState((prev) => mergeAccountStates(prev, decoded));
+    const days = (decoded.checkInDates || []).length;
+    const lessons = Object.keys(decoded.levelStars || {}).length;
+    showToast(`存档已合并恢复（含 ${days} 天打卡、${lessons} 课进度）`);
+    return true;
   };
 
   const handleChallengePassed = (beansDelta = 10) => {
     const today = getLocalDateStr();
     setState((prev) => ({
       ...prev,
+      updatedAt: Date.now(),
       beans: (prev.beans || 0) + beansDelta,
       todayDate: today,
       todayChallenges: (prev.todayChallenges || 0) + 1,
@@ -123,6 +167,7 @@ export default function App() {
   const handleSrsReviewed = (phrase, rememberedCleanly) => {
     setState((prev) => ({
       ...prev,
+      updatedAt: Date.now(),
       srsBank: recordSrsResult(prev.srsBank || {}, phrase, rememberedCleanly),
     }));
   };
@@ -136,6 +181,8 @@ export default function App() {
     rememberedCleanly = true
   ) => {
     const today = getLocalDateStr();
+    let updatedSnapshotState = null;
+
     setState((prev) => {
       const dates = Array.isArray(prev.checkInDates) ? prev.checkInDates : [];
       const nextDates = dates.includes(today) ? dates : [...dates, today];
@@ -144,6 +191,7 @@ export default function App() {
         : prev.srsBank || {};
       const nextState = {
         ...prev,
+        updatedAt: Date.now(),
         beans: (prev.beans || 0) + bonusBeans,
         todayDate: today,
         todayLevelsCleared: (prev.todayLevelsCleared || 0) + 1,
@@ -156,21 +204,16 @@ export default function App() {
           [levelId]: Math.max(prev.levelStars?.[levelId] || 0, stars),
         },
       };
-
-      if (nextState.cloudSync?.gistId && nextState.cloudSync?.token) {
-        syncWithPrivateGist({
-          gistId: nextState.cloudSync.gistId,
-          token: nextState.cloudSync.token,
-          seat: nextState.cloudSync.seat,
-          mySnapshot: buildMySnapshot(nextState),
-        }).then((res) => {
-          if (res.ok && res.buddy) {
-            setState((curr) => ({ ...curr, buddy: res.buddy }));
-          }
-        });
-      }
+      updatedSnapshotState = nextState;
       return nextState;
     });
+
+    setTimeout(() => {
+      const latest = updatedSnapshotState || stateRef.current;
+      if (latest.cloudSync?.gistId && latest.cloudSync?.token) {
+        runCloudSync({ sourceState: latest, silent: true });
+      }
+    }, 80);
   };
 
   const handleToggleFavorite = (item) => {
@@ -178,6 +221,7 @@ export default function App() {
     const exists = state.favorites.some((f) => f.en.toLowerCase() === item.en.toLowerCase());
     setState((prev) => ({
       ...prev,
+      updatedAt: Date.now(),
       favorites: toggleFavoriteItem(prev.favorites, item),
     }));
     showToast(exists ? '已移出收藏夹' : '已加入收藏夹');
@@ -187,6 +231,7 @@ export default function App() {
     playSoftTap(state.soundEnabled);
     setState((prev) => ({
       ...prev,
+      updatedAt: Date.now(),
       reviewList: addOrUpdateReviewItem(prev.reviewList, item, reason),
     }));
     showToast('已加入备忘句列表');
@@ -195,6 +240,7 @@ export default function App() {
   const handleWordReplayed = (word, item) => {
     setState((prev) => ({
       ...prev,
+      updatedAt: Date.now(),
       reviewList: addOrUpdateReviewItem(
         prev.reviewList,
         item,
@@ -208,6 +254,7 @@ export default function App() {
     playGentleSuccess(state.soundEnabled);
     setState((prev) => ({
       ...prev,
+      updatedAt: Date.now(),
       beans: (prev.beans || 0) + 10,
       reviewList: prev.reviewList.map((r) =>
         r.id === id ? { ...r, mastered: true, practiceCount: (r.practiceCount || 0) + 1 } : r
@@ -219,6 +266,7 @@ export default function App() {
   const handleDeleteReview = (id) => {
     setState((prev) => ({
       ...prev,
+      updatedAt: Date.now(),
       reviewList: prev.reviewList.filter((r) => r.id !== id),
     }));
   };
@@ -263,9 +311,7 @@ export default function App() {
           </button>
 
           <div className="wz-top-pills">
-            <span className="wz-top-tag mint">
-              连签 {streak} 天
-            </span>
+            <span className="wz-top-tag mint">连签 {streak} 天</span>
             <button
               type="button"
               className={`wz-top-tag ${state.speechRate === 0.75 ? 'yellow' : ''}`}
@@ -316,14 +362,18 @@ export default function App() {
                 state={state}
                 dueSrsCount={dueSrsCards.length}
                 activeReviewCount={activeReviews.length}
+                syncingCloud={syncingCloud}
                 onStartLevel={(id) => {
                   playSoftTap(state.soundEnabled);
                   setPlayingLevelId(id);
                 }}
                 onOpenNotebook={() => setActiveTab('notebook')}
-                onUpdateProfile={(profile) => setState((prev) => ({ ...prev, profile }))}
+                onUpdateProfile={(profile) =>
+                  setState((prev) => ({ ...prev, profile, updatedAt: Date.now() }))
+                }
                 onUpdateBuddy={(buddy) => setState((prev) => ({ ...prev, buddy }))}
                 onUpdateCloudSync={(cloudSync) => setState((prev) => ({ ...prev, cloudSync }))}
+                onSyncCloudNow={(cfg) => runCloudSync({ overrideCfg: cfg, silent: false })}
                 onToast={showToast}
               />
             )}
@@ -344,9 +394,14 @@ export default function App() {
             {activeTab === 'settings' && (
               <SettingsView
                 state={state}
+                syncingCloud={syncingCloud}
                 installPrompt={installPrompt}
                 onInstallApp={handleInstallApp}
                 onUpdateSetting={updateSetting}
+                onUpdateCloudSync={(cloudSync) => setState((prev) => ({ ...prev, cloudSync }))}
+                onSyncCloudNow={(cfg) => runCloudSync({ overrideCfg: cfg, silent: false })}
+                onImportBackup={handleImportBackupCode}
+                onToast={showToast}
                 onResetProgress={() => {
                   setState({ ...DEFAULT_STATE });
                   showToast('已恢复初始状态');

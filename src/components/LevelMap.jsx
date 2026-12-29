@@ -13,11 +13,13 @@ export default function LevelMap({
   state,
   dueSrsCount = 0,
   activeReviewCount,
+  syncingCloud = false,
   onStartLevel,
   onOpenNotebook,
   onUpdateProfile,
   onUpdateBuddy,
   onUpdateCloudSync,
+  onSyncCloudNow,
   onToast,
 }) {
   const [preferredStage, setPreferredStage] = useState('auto');
@@ -56,9 +58,11 @@ export default function LevelMap({
       {/* 1. P1/P2 Arcade Buddy HUD */}
       <BuddySpace
         state={state}
+        syncingCloud={syncingCloud}
         onUpdateProfile={onUpdateProfile}
         onUpdateBuddy={onUpdateBuddy}
         onUpdateCloudSync={onUpdateCloudSync}
+        onSyncCloudNow={onSyncCloudNow}
         onToast={onToast}
       />
 

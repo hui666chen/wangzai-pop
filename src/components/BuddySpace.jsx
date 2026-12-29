@@ -1,25 +1,24 @@
 import React, { useState } from 'react';
-import { Share2, RefreshCw, Cloud, Link2, Check, Edit3, X } from 'lucide-react';
+import { Share2, RefreshCw, Cloud, Link2, Check, Edit3, X, Smartphone } from 'lucide-react';
 import {
   buildMySnapshot,
   buildWeChatShareLink,
   buildCloudInviteLink,
   formatStudyDuration,
-  syncWithPrivateGist,
 } from '../utils/buddySync';
 
 const PLAYER_TAGS = ['P1', 'A', 'V', 'K', 'M', 'Z'];
 
 export default function BuddySpace({
   state,
+  syncingCloud = false,
   onUpdateProfile,
-  onUpdateBuddy,
   onUpdateCloudSync,
+  onSyncCloudNow,
   onToast,
 }) {
   const [editingMe, setEditingMe] = useState(false);
   const [showCloudModal, setShowCloudModal] = useState(false);
-  const [syncing, setSyncing] = useState(false);
 
   const [nameInput, setNameInput] = useState(state.profile?.name || '我');
   const [avatarInput, setAvatarInput] = useState(state.profile?.avatar || 'P1');
@@ -44,23 +43,25 @@ export default function BuddySpace({
     }
   };
 
-  const handleCopyCloudInvite = async () => {
+  const handleCopyBindLink = async (targetSeat, label) => {
     if (!gistId.trim() || !token.trim()) {
       if (onToast) onToast('请先填入你的 Gist ID 和 Token');
       return;
     }
-    const friendSeat = seat === 'A' ? 'B' : 'A';
     const inviteUrl = buildCloudInviteLink({
       gistId: gistId.trim(),
       token: token.trim(),
-      friendSeat,
+      friendSeat: targetSeat,
     });
-    const text = `【旺仔口语 · 双人自动同步】点一下这个链接就能自动绑定好友席位（不用注册 GitHub）：${inviteUrl}`;
+    const text =
+      targetSeat === seat
+        ? `【旺仔口语 · 同步到我的另一台设备】在手机或电脑点开即可自动同步全部打卡和学习进度：${inviteUrl}`
+        : `【旺仔口语 · 双人自动同步】点一下这个链接就能自动绑定好友席位（不用注册 GitHub）：${inviteUrl}`;
     try {
       await navigator.clipboard.writeText(text);
-      if (onToast) onToast('已复制 P2 一键绑定链接，发微信给对方点一下就行');
+      if (onToast) onToast(`已复制「${label}」一键绑定链接`);
     } catch {
-      window.prompt('发给搭子的一键绑定链接：', text);
+      window.prompt('复制链接：', text);
     }
   };
 
@@ -71,37 +72,15 @@ export default function BuddySpace({
       cheerNote: noteInput.trim() || '两分钟搞定今天份',
     });
     setEditingMe(false);
-    if (onToast) onToast('玩家名片已更新');
-  };
-
-  const handleSyncNow = async (overrideCfg = null) => {
-    const cfg = overrideCfg || state.cloudSync;
-    if (!cfg?.gistId || !cfg?.token) {
-      setShowCloudModal(true);
-      return;
-    }
-    setSyncing(true);
-    const res = await syncWithPrivateGist({
-      gistId: cfg.gistId,
-      token: cfg.token,
-      seat: cfg.seat || 'A',
-      mySnapshot: me,
-    });
-    setSyncing(false);
-    if (res.ok) {
-      if (res.buddy) onUpdateBuddy(res.buddy);
-      if (onToast) onToast(res.buddy ? `已同步 ${res.buddy.name} 的最新打卡状态` : '已上传你的进度，等待 P2 搭子打卡');
-    } else if (onToast) {
-      onToast(`同步失败：${res.error || '请检查网络或 Token'}`);
-    }
+    if (onToast) onToast('名片已更新');
   };
 
   const handleSaveCloud = async () => {
     const clean = { gistId: gistId.trim(), token: token.trim(), seat };
     onUpdateCloudSync(clean);
     setShowCloudModal(false);
-    if (clean.gistId && clean.token) {
-      await handleSyncNow(clean);
+    if (clean.gistId && clean.token && onSyncCloudNow) {
+      await onSyncCloudNow(clean);
     }
   };
 
@@ -110,7 +89,7 @@ export default function BuddySpace({
       <div className="buddy-hud-top">
         <div className="hud-title-row">
           <span className="mono-tag yellow">双人打卡</span>
-          <span className="hud-sub">仅限 1 位好友</span>
+          <span className="hud-sub">{hasCloud ? '云同步已开启' : '仅限 1 位好友'}</span>
         </div>
         <div className="hud-actions">
           <button
@@ -124,10 +103,16 @@ export default function BuddySpace({
           <button
             type="button"
             className={`neo-mini-btn ${hasCloud ? 'mint' : ''}`}
-            onClick={() => (hasCloud ? handleSyncNow() : setShowCloudModal((v) => !v))}
-            title={hasCloud ? '立即同步云端' : '配置双人自动同步'}
+            onClick={() =>
+              hasCloud && onSyncCloudNow ? onSyncCloudNow() : setShowCloudModal((v) => !v)
+            }
+            title={hasCloud ? '立即云同步自己的账号和好友打卡' : '配置手机/电脑和好友云同步'}
           >
-            {syncing ? <RefreshCw size={13} strokeWidth={2.5} className="spin" /> : <Cloud size={13} strokeWidth={2.5} />}
+            {syncingCloud ? (
+              <RefreshCw size={13} strokeWidth={2.5} className="spin" />
+            ) : (
+              <Cloud size={13} strokeWidth={2.5} />
+            )}
           </button>
           <button
             type="button"
@@ -140,9 +125,8 @@ export default function BuddySpace({
         </div>
       </div>
 
-      {/* P1 vs P2 Dual Arcade Slots */}
+      {/* P1 vs P2 Dual Slots */}
       <div className="arcade-seats">
-        {/* P1: ME */}
         <div className={`arcade-seat p1 ${me.checkedToday ? 'ok' : ''}`}>
           <div className="seat-head">
             <span className="seat-badge p1">{me.avatar && me.avatar.length <= 3 ? me.avatar : 'P1'}</span>
@@ -158,7 +142,6 @@ export default function BuddySpace({
           </div>
         </div>
 
-        {/* P2: EXCLUSIVE SINGLE FRIEND */}
         <div className={`arcade-seat p2 ${buddy?.checkedToday ? 'ok' : ''}`}>
           {buddy ? (
             <>
@@ -181,11 +164,7 @@ export default function BuddySpace({
                 <span className="seat-badge empty">P2</span>
                 <span className="seat-name">虚位以待</span>
               </div>
-              <button
-                type="button"
-                className="neo-btn tiny-btn"
-                onClick={handleCopyWeChatLink}
-              >
+              <button type="button" className="neo-btn tiny-btn" onClick={handleCopyWeChatLink}>
                 发微信拉搭子入座
               </button>
             </div>
@@ -193,7 +172,6 @@ export default function BuddySpace({
         </div>
       </div>
 
-      {/* Inline Profile Editor */}
       {editingMe && (
         <div className="hud-drawer">
           <div className="drawer-row">
@@ -207,7 +185,7 @@ export default function BuddySpace({
             />
           </div>
           <div className="drawer-row">
-            <span className="drawer-label">玩家代号</span>
+            <span className="drawer-label">代号</span>
             <div className="tag-pick-row">
               {PLAYER_TAGS.map((t) => (
                 <button
@@ -222,7 +200,7 @@ export default function BuddySpace({
             </div>
           </div>
           <div className="drawer-row">
-            <span className="drawer-label">今日签语</span>
+            <span className="drawer-label">签语</span>
             <input
               type="text"
               className="neo-input"
@@ -236,23 +214,22 @@ export default function BuddySpace({
               取消
             </button>
             <button type="button" className="neo-btn mint" onClick={handleSaveProfile}>
-              <Check size={14} strokeWidth={2.6} /> 保存名片
+              <Check size={14} strokeWidth={2.6} /> 保存
             </button>
           </div>
         </div>
       )}
 
-      {/* Optional Private GitHub Gist Real-Time Sync Drawer */}
       {showCloudModal && (
         <div className="hud-drawer">
           <div className="drawer-head">
-            <span className="mono-tag mint">自动同步设置</span>
+            <span className="mono-tag mint">多设备 + 好友自动云同步</span>
             <button type="button" className="icon-x-mini" onClick={() => setShowCloudModal(false)}>
               <X size={14} strokeWidth={2.5} />
             </button>
           </div>
           <p className="drawer-hint">
-            填一次你的私密 Gist ID 和只勾 gist 权限的 Token，然后点下方「复制 P2 一键绑定链接」发给搭子，对方无需 GitHub 账号也能自动互看打卡。
+            填一次 Gist ID 和只勾 gist 权限的 Token，即可同时实现：<strong>自己手机/电脑自动同步完整进度</strong> + <strong>好友免注册互看打卡</strong>。
           </p>
           <div className="drawer-row">
             <span className="drawer-label">Gist ID</span>
@@ -261,21 +238,20 @@ export default function BuddySpace({
               className="neo-input mono"
               value={gistId}
               onChange={(e) => setGistId(e.target.value)}
-              placeholder="54af096ac3fd8da75da41edea01001df"
             />
           </div>
           <div className="drawer-row">
-            <span className="drawer-label">Token</span>
+            <span className="drawer-label">GitHub Token（仅勾选 gist 权限）</span>
             <input
               type="password"
               className="neo-input mono"
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              placeholder="ghp_...（仅勾选 gist 权限）"
+              placeholder="ghp_..."
             />
           </div>
           <div className="drawer-row">
-            <span className="drawer-label">我的席位</span>
+            <span className="drawer-label">当前设备席位</span>
             <div className="tag-pick-row">
               <button
                 type="button"
@@ -289,16 +265,29 @@ export default function BuddySpace({
                 className={`neo-chip ${seat === 'B' ? 'active' : ''}`}
                 onClick={() => setSeat('B')}
               >
-                席位 B（搭子）
+                席位 B（好友）
               </button>
             </div>
           </div>
-          <div className="drawer-actions">
-            <button type="button" className="neo-btn yellow" onClick={handleCopyCloudInvite}>
-              <Link2 size={14} strokeWidth={2.5} /> 复制 P2 一键绑定链接
+          <div className="sync-link-row">
+            <button
+              type="button"
+              className="neo-btn sky"
+              onClick={() => handleCopyBindLink(seat, '同步到我的手机/电脑')}
+            >
+              <Smartphone size={14} strokeWidth={2.5} /> 复制到我的另一台设备
             </button>
+            <button
+              type="button"
+              className="neo-btn yellow"
+              onClick={() => handleCopyBindLink(seat === 'A' ? 'B' : 'A', '好友绑定')}
+            >
+              <Link2 size={14} strokeWidth={2.5} /> 复制给好友（免账号）
+            </button>
+          </div>
+          <div className="drawer-actions">
             <button type="button" className="neo-btn ink" onClick={handleSaveCloud}>
-              保存并同步
+              保存并立即同步
             </button>
           </div>
         </div>
