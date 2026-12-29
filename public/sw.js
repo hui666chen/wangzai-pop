@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wangzai-pop-v1';
+const CACHE_NAME = 'wangzai-pop-v2';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

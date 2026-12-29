@@ -3,12 +3,12 @@
 import { STAGES, UNITS } from '../data/curriculum';
 
 const STAGE_STYLE_META = {
-  armor: { code: 'CLARIFY', bandColor: '#FFE066', label: 'A1 防弹衣' },
-  life: { code: 'DAILY', bandColor: '#A5F3C4', label: 'A1-A2 吃喝逛买' },
-  travel: { code: 'TRAVEL', bandColor: '#BAE6FD', label: 'A2 出行救急' },
-  social: { code: 'SOCIAL', bandColor: '#FBCFE8', label: 'A2 自然闲聊' },
-  trade_pitch: { code: 'TRADE I', bandColor: '#C7D2FE', label: '外贸破冰与谈价' },
-  trade_deal: { code: 'TRADE II', bandColor: '#FED7AA', label: '样品交期与跟单' },
+  armor: { code: 'CLARIFY', bandColor: '#FFE066', label: '听不懂怎么办' },
+  life: { code: 'DAILY', bandColor: '#A5F3C4', label: '点餐与购物' },
+  travel: { code: 'TRAVEL', bandColor: '#BAE6FD', label: '出行与住宿' },
+  social: { code: 'SOCIAL', bandColor: '#FBCFE8', label: '日常聊天' },
+  trade_pitch: { code: 'TRADE I', bandColor: '#C7D2FE', label: '外贸 · 展位谈价' },
+  trade_deal: { code: 'TRADE II', bandColor: '#FED7AA', label: '外贸 · 寄样跟单' },
 };
 
 export const CHAPTERS = STAGES.map((s) => ({
