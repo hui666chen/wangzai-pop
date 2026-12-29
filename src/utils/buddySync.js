@@ -89,10 +89,20 @@ export function decodeBuddyPayload(raw) {
   }
 }
 
+const PUBLIC_APP_URL = 'https://hui666chen.github.io/wangzai-pop/';
+
+function getShareBaseUrl() {
+  if (typeof window === 'undefined') return PUBLIC_APP_URL;
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.') || host.startsWith('172.') || host.startsWith('10.')) {
+    return PUBLIC_APP_URL;
+  }
+  return `${window.location.origin}${window.location.pathname}`;
+}
+
 export function buildWeChatShareLink(snapshot) {
   const code = encodeBuddyPayload(snapshot);
-  const base = `${window.location.origin}${window.location.pathname}`;
-  return `${base}#buddy=${code}`;
+  return `${getShareBaseUrl()}#buddy=${code}`;
 }
 
 export function readBuddyFromUrlHash() {
@@ -124,8 +134,7 @@ export function buildCloudInviteLink({ gistId, token, friendSeat = 'B' }) {
     bin += String.fromCharCode(b);
   });
   const code = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const base = `${window.location.origin}${window.location.pathname}`;
-  return `${base}#sync=${code}`;
+  return `${getShareBaseUrl()}#sync=${code}`;
 }
 
 export function readCloudInviteFromUrlHash() {
