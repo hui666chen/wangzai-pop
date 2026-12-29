@@ -123,6 +123,15 @@ export const DEFAULT_STATE = {
   todayChallenges: 0,
   todayStudySeconds: 0,
   totalStudySeconds: 0,
+  earnings: {
+    totalUsd: 0,
+    tipsUsd: 0,
+    tradeUsd: 0,
+    shiftsDone: 0,
+    todayUsd: 0,
+    todayDate: getLocalDateStr(),
+    lastPlayedDate: '',
+  },
   profile: {
     name: '我',
     avatar: 'P1',
@@ -169,12 +178,20 @@ export function loadState() {
         ...DEFAULT_STATE.aiConfig,
         ...(parsed.aiConfig || {}),
       },
+      earnings: {
+        ...DEFAULT_STATE.earnings,
+        ...(parsed.earnings || {}),
+      },
     };
     if (merged.todayDate !== today) {
       merged.todayDate = today;
       merged.todayLevelsCleared = 0;
       merged.todayChallenges = 0;
       merged.todayStudySeconds = 0;
+    }
+    if (merged.earnings.todayDate !== today) {
+      merged.earnings.todayDate = today;
+      merged.earnings.todayUsd = 0;
     }
     return merged;
   } catch {

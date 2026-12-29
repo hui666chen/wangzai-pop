@@ -5,7 +5,7 @@ import {
   AUDIO_DEFAULT,
   AUDIO_PARTNER,
   PARTNER_VOICE_MAP,
-} from '../data/audioManifest';
+} from '../data/audioManifest.js';
 
 let sharedAudio = null;
 

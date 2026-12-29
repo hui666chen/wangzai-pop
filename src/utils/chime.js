@@ -64,3 +64,19 @@ export function playScenarioComplete(enabled = true) {
   playTone(1046.5, 0.28, 0.45, 0.08); // C6
   playTone(1318.5, 0.36, 0.5, 0.05); // E6 shimmer
 }
+
+// Crisp coin clink when earning a waiter tip or trade deal profit
+export function playCoinChime(enabled = true) {
+  if (!enabled) return;
+  playTone(987.77, 0, 0.1, 0.075, 'triangle'); // B5
+  playTone(1318.51, 0.07, 0.26, 0.085, 'sine'); // E6 sparkle
+}
+
+// Cheerful cash-register payout chord when finishing a shift/deal
+export function playCashRegister(enabled = true) {
+  if (!enabled) return;
+  playTone(783.99, 0, 0.11, 0.065, 'triangle'); // G5
+  playTone(987.77, 0.08, 0.12, 0.07, 'triangle'); // B5
+  playTone(1174.66, 0.16, 0.14, 0.075, 'triangle'); // D6
+  playTone(1567.98, 0.24, 0.42, 0.085, 'sine'); // G6 coin ring
+}

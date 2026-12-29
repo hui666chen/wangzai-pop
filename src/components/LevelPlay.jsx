@@ -16,6 +16,7 @@ import {
   Send,
   LifeBuoy,
   Gauge,
+  Coins,
 } from 'lucide-react';
 import { buildLevelChallenges, getNextLevel } from '../utils/levelBuilder';
 import { calcCurrentStreak } from '../utils/storage';
@@ -71,6 +72,7 @@ export default function LevelPlay({
   state,
   onExit,
   onSelectLevel,
+  onStartQuiz,
   onLevelCleared,
   onSrsReviewed,
   onChallengePassed,
@@ -761,6 +763,26 @@ export default function LevelPlay({
             <div className="clear-note">{dailyQuote}</div>
 
             <div className="clear-cta-stack">
+              {onStartQuiz && (
+                <button
+                  type="button"
+                  className="neo-btn coral big-play-cta"
+                  onClick={() =>
+                    onStartQuiz({
+                      levelId: level.id,
+                      mode: level.track === 'trade' ? 'boss' : 'waiter',
+                      nextLevelId: nextLevel?.id || null,
+                    })
+                  }
+                >
+                  <Coins size={17} strokeWidth={2.7} />
+                  <span>
+                    {level.track === 'trade'
+                      ? '课后小测：当外贸老板接单赚钱（最高 +$400）'
+                      : '课后小测：当服务员听英语赚小费（最高 +$28）'}
+                  </span>
+                </button>
+              )}
               <button type="button" className="neo-btn mint big-play-cta" onClick={onExit}>
                 <Check size={17} strokeWidth={3} /> 打卡完成，返回首页
               </button>

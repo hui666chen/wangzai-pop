@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Play, ChevronRight, Disc3, Check, RotateCw, Volume2 } from 'lucide-react';
+import { Play, ChevronRight, Disc3, Check, RotateCw, Volume2, Coins } from 'lucide-react';
 import { CHAPTERS, ORDERED_LEVELS } from '../utils/levelBuilder';
 import { getLocalDateStr } from '../utils/storage';
 import { HOME_GREETINGS, pickRandom } from '../data/encouragements';
@@ -15,6 +15,7 @@ export default function LevelMap({
   activeReviewCount,
   syncingCloud = false,
   onStartLevel,
+  onStartQuiz,
   onOpenNotebook,
   onUpdateProfile,
   onUpdateBuddy,
@@ -28,6 +29,11 @@ export default function LevelMap({
   const [showCoursePicker, setShowCoursePicker] = useState(false);
 
   const checkedToday = (state.checkInDates || []).includes(getLocalDateStr());
+  const earnings = state.earnings || {};
+  const totalUsd = Number(earnings.totalUsd || 0);
+  const tipsUsd = Number(earnings.tipsUsd || 0);
+  const tradeUsd = Number(earnings.tradeUsd || 0);
+  const todayUsd = earnings.todayDate === getLocalDateStr() ? Number(earnings.todayUsd || 0) : 0;
 
   const pool =
     preferredStage === 'auto'
@@ -88,6 +94,41 @@ export default function LevelMap({
         checkInDates={state.checkInDates || []}
         todayLevelsCleared={state.todayLevelsCleared || 0}
       />
+
+      {/* 2.5 Cumulative Earnings Wallet & Quick Shift Test */}
+      <section className="neo-card wallet-strip">
+        <div className="wallet-left">
+          <div className="wallet-coin-badge">
+            <Coins size={18} strokeWidth={2.6} />
+          </div>
+          <div className="wallet-info">
+            <div className="wallet-top-line">
+              <span className="wallet-label">累计已赚</span>
+              <span className="wallet-total">${totalUsd}</span>
+              {todayUsd > 0 && <span className="wallet-today-pill">今日 +${todayUsd}</span>}
+            </div>
+            <div className="wallet-sub">
+              {totalUsd > 0
+                ? `服务员小费 $${tipsUsd} · 外贸接单 $${tradeUsd}`
+                : '听老外说话选对答案，就能赚小费或外贸订单钱'}
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="neo-btn yellow wallet-play-btn"
+          onClick={() =>
+            onStartQuiz &&
+            onStartQuiz({
+              levelId: todayCard.id,
+              mode: todayCard.track === 'trade' ? 'boss' : 'waiter',
+              nextLevelId: null,
+            })
+          }
+        >
+          {todayUsd > 0 ? '继续赚' : '去赚外快'}
+        </button>
+      </section>
 
       {/* 3. Comic 旺仔 + Dry-Humor Speech Card */}
       <MascotWangzai

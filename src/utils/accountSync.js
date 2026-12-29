@@ -18,6 +18,7 @@ export function extractAccountBackup(state) {
     todayChallenges: state.todayChallenges || 0,
     todayStudySeconds: state.todayStudySeconds || 0,
     totalStudySeconds: state.totalStudySeconds || 0,
+    earnings: { ...(state.earnings || {}) },
     profile: { ...(state.profile || {}) },
     reviewList: Array.isArray(state.reviewList) ? state.reviewList : [],
     srsBank: { ...(state.srsBank || {}) },
@@ -101,6 +102,21 @@ export function mergeAccountStates(localState, incoming) {
   const localTodayChal = localState.todayDate === today ? Number(localState.todayChallenges || 0) : 0;
   const remoteTodayChal = incoming.todayDate === today ? Number(incoming.todayChallenges || 0) : 0;
 
+  // 7. Earnings wallet (tips + foreign trade order profit): never lose earned money across devices
+  const locE = localState.earnings || {};
+  const remE = incoming.earnings || {};
+  const tipsUsd = Math.max(Number(locE.tipsUsd || 0), Number(remE.tipsUsd || 0));
+  const tradeUsd = Math.max(Number(locE.tradeUsd || 0), Number(remE.tradeUsd || 0));
+  const totalUsd = Math.max(
+    Number(locE.totalUsd || 0),
+    Number(remE.totalUsd || 0),
+    tipsUsd + tradeUsd
+  );
+  const shiftsDone = Math.max(Number(locE.shiftsDone || 0), Number(remE.shiftsDone || 0));
+  const locTodayUsd = locE.todayDate === today ? Number(locE.todayUsd || 0) : 0;
+  const remTodayUsd = remE.todayDate === today ? Number(remE.todayUsd || 0) : 0;
+  const lastPlayedDate = [locE.lastPlayedDate || '', remE.lastPlayedDate || ''].sort().pop() || '';
+
   return {
     ...localState,
     updatedAt: Math.max(localTs, remoteTs, Date.now()),
@@ -122,6 +138,15 @@ export function mergeAccountStates(localState, incoming) {
       Number(incoming.totalStudySeconds || 0),
       Math.max(localTodaySec, remoteTodaySec)
     ),
+    earnings: {
+      totalUsd,
+      tipsUsd,
+      tradeUsd,
+      shiftsDone,
+      todayUsd: Math.max(locTodayUsd, remTodayUsd),
+      todayDate: today,
+      lastPlayedDate,
+    },
     reviewList,
     srsBank,
     favorites,

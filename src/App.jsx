@@ -27,6 +27,7 @@ import { stopSpeaking } from './utils/speech';
 import { playGentleSuccess, playSoftTap } from './utils/chime';
 import LevelMap from './components/LevelMap';
 import LevelPlay from './components/LevelPlay';
+import DailyQuizGame from './components/DailyQuizGame';
 import NotebookView from './components/NotebookView';
 import SettingsView from './components/SettingsView';
 
@@ -34,6 +35,7 @@ export default function App() {
   const [state, setState] = useState(() => loadState());
   const [activeTab, setActiveTab] = useState('map');
   const [playingLevelId, setPlayingLevelId] = useState(null);
+  const [quizContext, setQuizContext] = useState(null); // { levelId, mode, nextLevelId }
   const [toast, setToast] = useState('');
   const [installPrompt, setInstallPrompt] = useState(null);
   const [syncingCloud, setSyncingCloud] = useState(false);
@@ -47,7 +49,7 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [activeTab, playingLevelId]);
+  }, [activeTab, playingLevelId, quizContext]);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -253,6 +255,48 @@ export default function App() {
     }, 80);
   };
 
+  const handleQuizEarned = ({ mode, amountUsd }) => {
+    if (!amountUsd || amountUsd <= 0) return;
+    const today = getLocalDateStr();
+    let updatedSnapshotState = null;
+
+    setState((prev) => {
+      const prevE = prev.earnings || {};
+      const prevTodayUsd = prevE.todayDate === today ? Number(prevE.todayUsd || 0) : 0;
+      const nextTips = Number(prevE.tipsUsd || 0) + (mode === 'waiter' ? amountUsd : 0);
+      const nextTrade = Number(prevE.tradeUsd || 0) + (mode === 'boss' ? amountUsd : 0);
+      const nextTotal = Number(prevE.totalUsd || 0) + amountUsd;
+      const nextState = {
+        ...prev,
+        updatedAt: Date.now(),
+        earnings: {
+          totalUsd: Math.max(nextTotal, nextTips + nextTrade),
+          tipsUsd: nextTips,
+          tradeUsd: nextTrade,
+          shiftsDone: Number(prevE.shiftsDone || 0) + 1,
+          todayUsd: prevTodayUsd + amountUsd,
+          todayDate: today,
+          lastPlayedDate: today,
+        },
+      };
+      updatedSnapshotState = nextState;
+      return nextState;
+    });
+
+    showToast(
+      mode === 'boss'
+        ? `外贸订单利润 +$${amountUsd} 已存入钱包`
+        : `服务员小费 +$${amountUsd} 已存入钱包`
+    );
+
+    setTimeout(() => {
+      const latest = updatedSnapshotState || stateRef.current;
+      if (latest.cloudSync?.gistId && latest.cloudSync?.token) {
+        runCloudSync({ sourceState: latest, silent: true });
+      }
+    }, 80);
+  };
+
   const handleToggleFavorite = (item) => {
     playSoftTap(state.soundEnabled);
     const exists = state.favorites.some((f) => f.en.toLowerCase() === item.en.toLowerCase());
@@ -330,11 +374,22 @@ export default function App() {
     [playingLevelId]
   );
 
+  const quizSourceLevel = useMemo(
+    () => (quizContext?.levelId ? getLevelById(quizContext.levelId) : null),
+    [quizContext?.levelId]
+  );
+
+  const quizNextLevel = useMemo(
+    () => (quizContext?.nextLevelId ? getLevelById(quizContext.nextLevelId) : null),
+    [quizContext?.nextLevelId]
+  );
+
+  const isImmersive = Boolean(playingLevel || quizContext);
   const streak = calcCurrentStreak(state.checkInDates || []);
 
   return (
-    <div className={`wz-shell ${playingLevel ? 'in-play' : ''}`}>
-      {!playingLevel && (
+    <div className={`wz-shell ${isImmersive ? 'in-play' : ''}`}>
+      {!isImmersive && (
         <header className="wz-topbar">
           <button
             type="button"
@@ -372,7 +427,24 @@ export default function App() {
       {toast && <div className="wz-toast">{toast}</div>}
 
       <main className="wz-main">
-        {playingLevel ? (
+        {quizContext ? (
+          <DailyQuizGame
+            sourceLevel={quizSourceLevel}
+            initialMode={quizContext.mode}
+            nextLevel={quizNextLevel}
+            state={state}
+            onEarned={handleQuizEarned}
+            onExit={() => {
+              stopSpeaking();
+              setQuizContext(null);
+            }}
+            onSelectNextLevel={(nextId) => {
+              playSoftTap(state.soundEnabled);
+              setQuizContext(null);
+              setPlayingLevelId(nextId);
+            }}
+          />
+        ) : playingLevel ? (
           <LevelPlay
             level={playingLevel}
             dueSrsCard={dueSrsCards[0] || null}
@@ -384,6 +456,11 @@ export default function App() {
             onSelectLevel={(nextId) => {
               playSoftTap(state.soundEnabled);
               setPlayingLevelId(nextId);
+            }}
+            onStartQuiz={(opts) => {
+              playSoftTap(state.soundEnabled);
+              setPlayingLevelId(null);
+              setQuizContext(opts);
             }}
             onLevelCleared={handleLevelCleared}
             onSrsReviewed={handleSrsReviewed}
@@ -403,6 +480,10 @@ export default function App() {
                 onStartLevel={(id) => {
                   playSoftTap(state.soundEnabled);
                   setPlayingLevelId(id);
+                }}
+                onStartQuiz={(opts) => {
+                  playSoftTap(state.soundEnabled);
+                  setQuizContext(opts);
                 }}
                 onOpenNotebook={() => setActiveTab('notebook')}
                 onUpdateProfile={(profile) =>
@@ -444,7 +525,7 @@ export default function App() {
         )}
       </main>
 
-      {!playingLevel && (
+      {!isImmersive && (
         <nav className="wz-bottom-nav" aria-label="主导航">
           <button
             type="button"
