@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import { getLevelById } from './utils/levelBuilder';
 import {
-  DEFAULT_STATE,
   loadState,
   saveState,
   addOrUpdateReviewItem,
@@ -406,10 +405,6 @@ export default function App() {
                 onUpdateCloudSync={(cloudSync) => setState((prev) => ({ ...prev, cloudSync }))}
                 onSyncCloudNow={(cfg) => runCloudSync({ overrideCfg: cfg, silent: false })}
                 onToast={showToast}
-                onResetProgress={() => {
-                  setState({ ...DEFAULT_STATE });
-                  showToast('已恢复初始状态');
-                }}
               />
             )}
           </>

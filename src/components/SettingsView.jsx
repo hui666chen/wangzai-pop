@@ -2,14 +2,13 @@ import React, { useState } from 'react';
 import {
   Download,
   Volume2,
-  RotateCcw,
   Smartphone,
-  Check,
   Cloud,
   RefreshCw,
   Link2,
   ExternalLink,
-  Sliders,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { speakText } from '../utils/speech';
 import { buildCloudInviteLink } from '../utils/buddySync';
@@ -23,15 +22,12 @@ export default function SettingsView({
   onUpdateCloudSync,
   onSyncCloudNow,
   onToast,
-  onResetProgress,
 }) {
-  const [confirmReset, setConfirmReset] = useState(false);
-
   const [gistId, setGistId] = useState(state.cloudSync?.gistId || '54af096ac3fd8da75da41edea01001df');
   const [token, setToken] = useState(state.cloudSync?.token || '');
   const [seat, setSeat] = useState(state.cloudSync?.seat || 'A');
   const hasCloud = Boolean(state.cloudSync?.gistId && state.cloudSync?.token);
-  const [editingCloud, setEditingCloud] = useState(!hasCloud);
+  const [showCloudSetup, setShowCloudSetup] = useState(false);
 
   const handleEnableCloud = async () => {
     const clean = { gistId: gistId.trim(), token: token.trim(), seat };
@@ -42,7 +38,7 @@ export default function SettingsView({
     onUpdateCloudSync(clean);
     if (onSyncCloudNow) {
       const res = await onSyncCloudNow(clean);
-      if (res?.ok) setEditingCloud(false);
+      if (res?.ok) setShowCloudSetup(false);
     }
   };
 
@@ -50,7 +46,7 @@ export default function SettingsView({
     const cleanId = (state.cloudSync?.gistId || gistId || '').trim();
     const cleanToken = (state.cloudSync?.token || token || '').trim();
     if (!cleanId || !cleanToken) {
-      if (onToast) onToast('请先开启自动存档');
+      if (onToast) onToast('请先绑定跨设备云同步');
       return;
     }
     const url = buildCloudInviteLink({ gistId: cleanId, token: cleanToken, friendSeat: targetSeat });
@@ -73,28 +69,28 @@ export default function SettingsView({
 
   return (
     <div className="wz-stack">
-      {/* 1. Single Clean Always-On Cloud Auto-Save Card */}
+      {/* 1. Always-On Auto-Save & Multi-Device Sync Card */}
       <section className="neo-card vault-head">
         <div className="tape-band" style={{ background: '#A5F3C4' }}>
-          <span className="tape-code">云端自动存档</span>
+          <span className="tape-code">自动存档</span>
           <span className="tape-stage-label">
-            {hasCloud ? (lastSyncStr ? `自动同步中 · ${lastSyncStr}` : '已开启') : '未绑定'}
+            {hasCloud ? (lastSyncStr ? `云端同步中 · ${lastSyncStr}` : '云端已开启') : '本机自动保存中'}
           </span>
         </div>
 
         <div className="vault-head-body wz-stack">
-          {hasCloud && !editingCloud ? (
+          {hasCloud ? (
             <>
               <div className="between-row">
                 <div className="setting-sub" style={{ marginTop: 0 }}>
-                  自动存档一直开着，学完每课都会自动同步到你的所有设备（当前：{seat === 'A' ? '我' : '好友'}）。
+                  自动存档已开启，每次学完都会自动同步到你的所有设备（当前：{seat === 'A' ? '我' : '好友'}）。
                 </div>
                 <button
                   type="button"
                   className="neo-mini-btn mint"
                   onClick={() => onSyncCloudNow && onSyncCloudNow()}
                   disabled={syncingCloud}
-                  title="立即同步一次"
+                  title="立即同步"
                 >
                   <RefreshCw size={13} strokeWidth={2.5} className={syncingCloud ? 'spin' : ''} />
                 </button>
@@ -126,18 +122,34 @@ export default function SettingsView({
                 <button
                   type="button"
                   className="text-switch-btn"
-                  onClick={() => setEditingCloud(true)}
+                  onClick={() => setShowCloudSetup((v) => !v)}
                 >
-                  <Sliders size={12} strokeWidth={2.5} /> 修改绑定配置
+                  <span>{showCloudSetup ? '收起配置' : '修改同步配置'}</span>
+                  {showCloudSetup ? <ChevronUp size={13} strokeWidth={2.5} /> : <ChevronDown size={13} strokeWidth={2.5} />}
                 </button>
               </div>
             </>
           ) : (
-            <>
+            <div className="between-row">
+              <div className="setting-sub" style={{ marginTop: 0 }}>
+                当前设备已默认自动存档。如需在<strong>手机和电脑之间互通</strong>，点右侧绑定一次即可。
+              </div>
+              <button
+                type="button"
+                className="neo-btn yellow"
+                style={{ flexShrink: 0, padding: '7px 11px', fontSize: 12 }}
+                onClick={() => setShowCloudSetup((v) => !v)}
+              >
+                <Cloud size={13} strokeWidth={2.5} />
+                <span>{showCloudSetup ? '收起' : '跨设备互通'}</span>
+              </button>
+            </div>
+          )}
+
+          {showCloudSetup && (
+            <div className="hud-drawer">
               <div className="between-row">
-                <span className="setting-sub" style={{ marginTop: 0 }}>
-                  填一次 Token 开启后就一直自动存档，手机和电脑无缝同步，不用手动备份。
-                </span>
+                <span className="drawer-label">填一次 Token 即可永久自动同步到云端</span>
                 <a
                   href="https://github.com/settings/tokens/new?description=Wangzai-Sync&scopes=gist"
                   target="_blank"
@@ -151,7 +163,7 @@ export default function SettingsView({
               </div>
 
               <div className="drawer-row">
-                <span className="drawer-label">GitHub Token（点右上角按钮，只勾 gist，滚到底点绿键复制）</span>
+                <span className="drawer-label">GitHub Token（只勾 gist，滚到底点绿键复制）</span>
                 <input
                   type="password"
                   className="neo-input mono"
@@ -162,7 +174,7 @@ export default function SettingsView({
               </div>
 
               <div className="drawer-row">
-                <span className="drawer-label">专属云盘 ID（已自动填好，不用改）</span>
+                <span className="drawer-label">专属云盘 ID（已填好，不用改）</span>
                 <input
                   type="text"
                   className="neo-input mono"
@@ -172,7 +184,7 @@ export default function SettingsView({
               </div>
 
               <div className="drawer-row">
-                <span className="drawer-label">当前设备是谁在用</span>
+                <span className="drawer-label">当前设备归属</span>
                 <div className="tag-pick-row">
                   <button
                     type="button"
@@ -191,27 +203,20 @@ export default function SettingsView({
                 </div>
               </div>
 
-              <div className="sync-link-row">
-                {hasCloud && (
-                  <button type="button" className="neo-btn" onClick={() => setEditingCloud(false)}>
-                    取消
-                  </button>
+              <button
+                type="button"
+                className="neo-btn ink big-play-cta"
+                onClick={handleEnableCloud}
+                disabled={syncingCloud}
+              >
+                {syncingCloud ? (
+                  <RefreshCw size={14} strokeWidth={2.5} className="spin" />
+                ) : (
+                  <Cloud size={14} strokeWidth={2.5} />
                 )}
-                <button
-                  type="button"
-                  className="neo-btn ink"
-                  onClick={handleEnableCloud}
-                  disabled={syncingCloud}
-                >
-                  {syncingCloud ? (
-                    <RefreshCw size={14} strokeWidth={2.5} className="spin" />
-                  ) : (
-                    <Cloud size={14} strokeWidth={2.5} />
-                  )}
-                  <span>开启自动存档</span>
-                </button>
-              </div>
-            </>
+                <span>保存并开启云端自动存档</span>
+              </button>
+            </div>
           )}
         </div>
       </section>
@@ -313,37 +318,6 @@ export default function SettingsView({
             <Download size={15} strokeWidth={2.5} /> 一键安装到桌面
           </button>
         )}
-      </section>
-
-      {/* 4. Reset Progress */}
-      <section className="neo-card vault-item">
-        <div className="between-row">
-          <div>
-            <div className="setting-title">重置本机进度</div>
-            <div className="setting-sub">仅清空当前设备本地记录</div>
-          </div>
-          {!confirmReset ? (
-            <button type="button" className="neo-btn" onClick={() => setConfirmReset(true)}>
-              <RotateCcw size={14} strokeWidth={2.5} /> 重置进度
-            </button>
-          ) : (
-            <div className="hud-actions">
-              <button type="button" className="neo-btn" onClick={() => setConfirmReset(false)}>
-                取消
-              </button>
-              <button
-                type="button"
-                className="neo-btn coral"
-                onClick={() => {
-                  onResetProgress();
-                  setConfirmReset(false);
-                }}
-              >
-                <Check size={14} strokeWidth={2.6} /> 确认清空
-              </button>
-            </div>
-          )}
-        </div>
       </section>
     </div>
   );
