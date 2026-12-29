@@ -1,7 +1,8 @@
 // Complete word-level IPA, syllable stress, beginner Chinese gloss, and gentle pronunciation tips
-// 100% coverage for all words in curriculum.js & starter review cards
+// 100% coverage for all 90 lessons & starter review cards
+import { WORD_DICT_EXTRA } from './wordDictExtra.js';
 
-export const WORD_DICT = {
+const WORD_DICT_BASE = {
   a: { ipa: '/ə/', stress: 'a', zh: '一个' },
   about: { ipa: '/əˈbaʊt/', stress: 'a-BOUT', zh: '关于' },
   actually: { ipa: '/ˈæktʃuəli/', stress: 'AC-tu-al-ly', zh: '其实', tip: '口语里轻轻读作 ac-shul-ly 就很自然' },
@@ -809,6 +810,11 @@ export const WORD_DICT = {
   worry: { ipa: '/ˈwɜːri/', stress: 'WOR-ry', zh: '担心' },
   yesterday: { ipa: '/ˈjestərdeɪ/', stress: 'YES-ter-day', zh: '昨天' },
   york: { ipa: '/jɔːrk/', stress: 'YORK', zh: '纽约(New York)' },
+};
+
+export const WORD_DICT = {
+  ...WORD_DICT_BASE,
+  ...WORD_DICT_EXTRA,
 };
 
 /**

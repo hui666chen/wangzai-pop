@@ -942,10 +942,36 @@ input {
   gap: 10px;
 }
 
+.course-track-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.course-track-tab {
+  padding: 7px 6px;
+  border-radius: 10px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink-sub);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+}
+
+.course-track-tab.active {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
 .tape-mini-list {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .tape-mini-item {

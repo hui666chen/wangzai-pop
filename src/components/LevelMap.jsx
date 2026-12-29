@@ -22,9 +22,10 @@ export default function LevelMap({
   onSyncCloudNow,
   onToast,
 }) {
+  const [trackFilter, setTrackFilter] = useState('auto'); // 'auto' | 'daily' | 'trade'
   const [preferredStage, setPreferredStage] = useState('auto');
   const [manualLevelId, setManualLevelId] = useState('');
-  const [showTapeDeck, setShowTapeDeck] = useState(false);
+  const [showCoursePicker, setShowCoursePicker] = useState(false);
 
   const checkedToday = (state.checkInDates || []).includes(getLocalDateStr());
 
@@ -42,10 +43,26 @@ export default function LevelMap({
   const todayChapter =
     CHAPTERS.find((c) => c.id === todayCard.stageId) || CHAPTERS[0];
 
+  const visibleChapters =
+    trackFilter === 'auto'
+      ? CHAPTERS
+      : CHAPTERS.filter((c) => c.track === trackFilter);
+
   const stageUnits =
     preferredStage === 'auto'
       ? []
       : ORDERED_LEVELS.filter((l) => l.stageId === preferredStage);
+
+  const handleSelectTrack = (nextTrack) => {
+    setTrackFilter(nextTrack);
+    setManualLevelId('');
+    if (nextTrack === 'auto') {
+      setPreferredStage('auto');
+      return;
+    }
+    const firstInTrack = CHAPTERS.find((c) => c.track === nextTrack);
+    setPreferredStage(firstInTrack ? firstInTrack.id : 'auto');
+  };
 
   const wangzaiLine = checkedToday
     ? `今天已经打过卡啦。想多学一点的话，可以继续学「${todayCard.title}」。`
@@ -55,7 +72,7 @@ export default function LevelMap({
 
   return (
     <div className="wz-stack">
-      {/* 1. P1/P2 Arcade Buddy HUD */}
+      {/* 1. 2-Seat Buddy Space */}
       <BuddySpace
         state={state}
         syncingCloud={syncingCloud}
@@ -66,7 +83,7 @@ export default function LevelMap({
         onToast={onToast}
       />
 
-      {/* 2. Tactile Keycap Check-In Bar */}
+      {/* 2. Weekly Check-In Strip */}
       <CheckInCard
         checkInDates={state.checkInDates || []}
         todayLevelsCleared={state.todayLevelsCleared || 0}
@@ -79,7 +96,7 @@ export default function LevelMap({
         speech={wangzaiLine}
       />
 
-      {/* 4. Signature Retro Cassette Cartridge Hero Card */}
+      {/* 4. Today's Lesson Hero Card */}
       <section className="neo-card tape-hero">
         <div className="tape-band" style={{ background: todayCard.bandColor }}>
           <div className="tape-band-left">
@@ -101,8 +118,8 @@ export default function LevelMap({
                   voiceName: state.voiceName,
                 })
               }
-              aria-label="试听主角句"
-              title="试听主角句"
+              aria-label="试听本课例句"
+              title="试听本课例句"
             >
               <Volume2 size={15} strokeWidth={2.5} />
             </button>
@@ -138,27 +155,53 @@ export default function LevelMap({
             <button
               type="button"
               className="text-switch-btn"
-              onClick={() => setShowTapeDeck((v) => !v)}
+              onClick={() => setShowCoursePicker((v) => !v)}
             >
               <Disc3 size={14} strokeWidth={2.4} />
-              <span>{showTapeDeck ? '收起课程列表' : '切换课程（生活 / 外贸）'}</span>
+              <span>{showCoursePicker ? '收起课程列表' : '切换课程（生活 / 外贸）'}</span>
             </button>
           </div>
 
-          {showTapeDeck && (
+          {showCoursePicker && (
             <div className="tape-deck-drawer">
-              <div className="tag-pick-row">
+              <div className="course-track-tabs">
                 <button
                   type="button"
-                  className={`neo-chip ${preferredStage === 'auto' ? 'active' : ''}`}
-                  onClick={() => {
-                    setPreferredStage('auto');
-                    setManualLevelId('');
-                  }}
+                  className={`course-track-tab ${trackFilter === 'auto' ? 'active' : ''}`}
+                  onClick={() => handleSelectTrack('auto')}
                 >
-                  按顺序学习
+                  按顺序学
                 </button>
-                {CHAPTERS.map((ch) => (
+                <button
+                  type="button"
+                  className={`course-track-tab ${trackFilter === 'daily' ? 'active' : ''}`}
+                  onClick={() => handleSelectTrack('daily')}
+                >
+                  生活日常
+                </button>
+                <button
+                  type="button"
+                  className={`course-track-tab ${trackFilter === 'trade' ? 'active' : ''}`}
+                  onClick={() => handleSelectTrack('trade')}
+                >
+                  外贸实战
+                </button>
+              </div>
+
+              <div className="tag-pick-row">
+                {trackFilter === 'auto' && (
+                  <button
+                    type="button"
+                    className={`neo-chip ${preferredStage === 'auto' ? 'active' : ''}`}
+                    onClick={() => {
+                      setPreferredStage('auto');
+                      setManualLevelId('');
+                    }}
+                  >
+                    接着上次学
+                  </button>
+                )}
+                {visibleChapters.map((ch) => (
                   <button
                     key={ch.id}
                     type="button"
@@ -185,7 +228,7 @@ export default function LevelMap({
                         className={`tape-mini-item ${isCurr ? 'active' : ''}`}
                         onClick={() => {
                           setManualLevelId(u.id);
-                          setShowTapeDeck(false);
+                          setShowCoursePicker(false);
                         }}
                       >
                         <span className="tape-mini-num" style={{ background: u.bandColor }}>
@@ -210,7 +253,7 @@ export default function LevelMap({
         </div>
       </section>
 
-      {/* 5. Slim Memory Rewind Strip (only if items due or saved) */}
+      {/* 5. Slim Review Reminder Strip (only if items due or saved) */}
       {(dueSrsCount > 0 || activeReviewCount > 0) && (
         <button type="button" className="neo-card slim-rewind-strip" onClick={onOpenNotebook}>
           <span className="rewind-left">

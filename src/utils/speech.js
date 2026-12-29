@@ -27,6 +27,11 @@ export function resolveStudioAudioUrl(text, partnerName = '') {
   }
   const defFile = AUDIO_DEFAULT[key];
   if (defFile) return `./audio/${defFile}`;
+  // Fallback: if an NPC line is ever played without partnerName, scan known partner voices
+  for (const voice of new Set(Object.values(PARTNER_VOICE_MAP))) {
+    const fallbackFile = AUDIO_PARTNER[`${voice}|${key}`];
+    if (fallbackFile) return `./audio/${fallbackFile}`;
+  }
   return '';
 }
 

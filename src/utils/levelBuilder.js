@@ -1,19 +1,27 @@
-// WANGZAI POP — Retro Pop Cartridge 5-Step Science Speaking Loop Builder (Zero-Emoji Chrome)
+// WANGZAI POP — 5-Step Science Speaking Loop Builder (90-Day Course, Zero-Emoji Chrome)
 
-import { STAGES, UNITS } from '../data/curriculum';
+import { STAGES, UNITS } from '../data/curriculum.js';
 
 const STAGE_STYLE_META = {
-  armor: { code: 'CLARIFY', bandColor: '#FFE066', label: '听不懂怎么办' },
-  life: { code: 'DAILY', bandColor: '#A5F3C4', label: '点餐与购物' },
-  travel: { code: 'TRAVEL', bandColor: '#BAE6FD', label: '出行与住宿' },
-  social: { code: 'SOCIAL', bandColor: '#FBCFE8', label: '日常聊天' },
-  trade_pitch: { code: 'TRADE I', bandColor: '#C7D2FE', label: '外贸 · 展位谈价' },
-  trade_deal: { code: 'TRADE II', bandColor: '#FED7AA', label: '外贸 · 寄样跟单' },
+  armor: { code: 'DAILY 01', bandColor: '#FFE066', label: '听不懂怎么办' },
+  life: { code: 'DAILY 02', bandColor: '#A5F3C4', label: '点餐与购物' },
+  travel: { code: 'DAILY 03', bandColor: '#BAE6FD', label: '出行与住宿' },
+  social: { code: 'DAILY 04', bandColor: '#FBCFE8', label: '日常聊天' },
+  trade_pitch: { code: 'TRADE 01', bandColor: '#C7D2FE', label: '外贸 · 展位谈价' },
+  trade_deal: { code: 'TRADE 02', bandColor: '#FED7AA', label: '外贸 · 寄样跟单' },
+  daily_life: { code: 'DAILY 05', bandColor: '#FFE066', label: '居家与快递' },
+  dining_more: { code: 'DAILY 06', bandColor: '#A5F3C4', label: '餐厅点菜与买单' },
+  health_errands: { code: 'DAILY 07', bandColor: '#BAE6FD', label: '看病买药与打车' },
+  trade_whatsapp: { code: 'TRADE 03', bandColor: '#C7D2FE', label: '外贸 · 发图报价' },
+  social_deep: { code: 'DAILY 08', bandColor: '#FBCFE8', label: '交朋友与闲聊' },
+  trade_factory: { code: 'TRADE 04', bandColor: '#FED7AA', label: '外贸 · 看厂验货' },
+  work_daily: { code: 'DAILY 09', bandColor: '#FFE066', label: '职场沟通与表达' },
+  trade_pro: { code: 'TRADE 05', bandColor: '#C7D2FE', label: '外贸 · 物流售后' },
 };
 
 export const CHAPTERS = STAGES.map((s) => ({
   ...s,
-  ...(STAGE_STYLE_META[s.id] || { code: 'TAPE', bandColor: '#A5F3C4', label: s.title }),
+  ...(STAGE_STYLE_META[s.id] || { code: 'LESSON', bandColor: '#A5F3C4', label: s.title }),
 }));
 
 function deterministicShuffle(arr, seedStr) {
@@ -34,7 +42,7 @@ function deterministicShuffle(arr, seedStr) {
 }
 
 export const ORDERED_LEVELS = UNITS.map((unit, idx) => {
-  const meta = STAGE_STYLE_META[unit.stageId] || { code: 'TAPE', bandColor: '#A5F3C4' };
+  const meta = STAGE_STYLE_META[unit.stageId] || { code: 'LESSON', bandColor: '#A5F3C4' };
   return {
     ...unit,
     category: unit.stageId,
@@ -134,7 +142,7 @@ export function buildLevelChallenges(level, dueSrsCard = null) {
     kind: 'multi_roleplay',
     badge: '第 5 步 · 3 轮模拟对话',
     prompt: level.roleplay?.setting || '进入 3 轮真实对话，对方会顺着你的话追问',
-    partner: level.roleplay?.partner || { name: 'Mia', role: '对话搭子', avatar: 'NPC' },
+    partner: level.roleplay?.partner || { name: 'Mia', role: '对话搭子', avatar: 'M' },
     turns: level.roleplay?.turns || [],
     item: hero,
   });
