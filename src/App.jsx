@@ -8,6 +8,8 @@ import { getLevelById } from './utils/levelBuilder';
 import {
   loadState,
   saveState,
+  restoreStateFromIndexedDb,
+  requestMobilePersistentStorage,
   addOrUpdateReviewItem,
   toggleFavoriteItem,
   getLocalDateStr,
@@ -117,7 +119,29 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Auto-sync on launch AND whenever user switches back to the tab/app
+  // Mobile persistence hardening: request persistent storage + recover from IndexedDB if mobile browser evicted localStorage
+  useEffect(() => {
+    requestMobilePersistentStorage();
+    restoreStateFromIndexedDb().then((backup) => {
+      if (!backup) return;
+      setState((curr) => {
+        const currDays = (curr.checkInDates || []).length;
+        const bakDays = (backup.checkInDates || []).length;
+        const currLessons = Object.keys(curr.levelStars || {}).length;
+        const bakLessons = Object.keys(backup.levelStars || {}).length;
+        if (bakDays > currDays || bakLessons > currLessons || (!curr.cloudSync?.token && backup.cloudSync?.token)) {
+          const merged = mergeAccountStates(curr, backup);
+          return {
+            ...merged,
+            cloudSync: curr.cloudSync?.token ? curr.cloudSync : (backup.cloudSync || curr.cloudSync),
+          };
+        }
+        return curr;
+      });
+    });
+  }, []);
+
+  // Auto-sync on launch, tab return, AND mobile lock-screen/background (pagehide)
   useEffect(() => {
     const syncIfEnabled = () => {
       if (stateRef.current.cloudSync?.gistId && stateRef.current.cloudSync?.token) {
@@ -127,9 +151,18 @@ export default function App() {
     syncIfEnabled();
     const onVisible = () => {
       if (document.visibilityState === 'visible') syncIfEnabled();
+      else saveState(stateRef.current);
+    };
+    const onPageHide = () => {
+      saveState(stateRef.current);
+      syncIfEnabled();
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pagehide', onPageHide);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

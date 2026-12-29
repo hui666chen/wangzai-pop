@@ -188,6 +188,71 @@ export function saveState(state) {
   } catch {
     // ignore quota errors
   }
+  mirrorSaveToIndexedDb(state);
+}
+
+// ---------------- Mobile Safari / Chrome Persistent Backup Mirror (IndexedDB) ----------------
+// Protects mobile users if browser trims localStorage; also requests persistent storage on phone.
+const IDB_NAME = 'wangzai_pop_idb';
+const IDB_STORE = 'kv';
+
+function openBackupDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('no idb'));
+      return;
+    }
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export function mirrorSaveToIndexedDb(state) {
+  openBackupDb()
+    .then((db) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(state, STORAGE_KEY);
+      tx.oncomplete = () => db.close();
+      tx.onerror = () => db.close();
+    })
+    .catch(() => {});
+}
+
+export async function restoreStateFromIndexedDb() {
+  try {
+    const db = await openBackupDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+      req.onsuccess = () => {
+        db.close();
+        resolve(req.result || null);
+      };
+      req.onerror = () => {
+        db.close();
+        resolve(null);
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
+export function requestMobilePersistentStorage() {
+  try {
+    if (navigator?.storage?.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
+  } catch {
+    // ignore
+  }
 }
 
 export function addOrUpdateReviewItem(list, item, reason = '顺手记进备忘本') {
