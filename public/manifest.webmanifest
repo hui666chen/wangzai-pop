@@ -1,7 +1,7 @@
 {
-  "name": "旺仔口语 · WANGZAI POP",
+  "name": "旺仔口语",
   "short_name": "旺仔口语",
-  "description": "轻复古漫画掌机风日常 & 外贸实用口语磁带，每天 2 分钟开口打卡。",
+  "description": "每天 2 分钟，实用日常与外贸英语口语打卡。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -45,9 +45,9 @@ export default function LevelMap({
       : ORDERED_LEVELS.filter((l) => l.stageId === preferredStage);
 
   const wangzaiLine = checkedToday
-    ? `今天已打卡。手痒的话，可以顺手再刷这盘「${todayCard.title}」。`
+    ? `今天已经打过卡啦。想多学一点的话，可以继续学「${todayCard.title}」。`
     : dueSrsCount > 0
-      ? `有 ${dueSrsCount} 盘旧卡带到复习点了，开局先花 10 秒倒带热身。`
+      ? `有 ${dueSrsCount} 句旧内容到复习时间了，开头先花 10 秒复习一下。`
       : pickRandom(HOME_GREETINGS, new Date().getDate());
 
   return (
@@ -109,7 +109,7 @@ export default function LevelMap({
           </div>
 
           <div className="tape-formula-bar">
-            <span className="formula-tag">骨架</span>
+            <span className="formula-tag">句型</span>
             <span className="formula-text">{todayCard.patternFormula}</span>
           </div>
 
@@ -119,10 +119,10 @@ export default function LevelMap({
             onClick={() => onStartLevel(todayCard.id)}
           >
             <Play size={17} strokeWidth={2.8} fill="currentColor" />
-            <span>{checkedToday ? 'PLAY NEXT · 再刷一盘' : 'PLAY START · 2 分钟打卡'}</span>
+            <span>{checkedToday ? '继续学下一课' : '开始学习 · 2 分钟打卡'}</span>
           </button>
 
-          {/* Subtle Optional Cartridge Switcher */}
+          {/* Subtle Optional Course Switcher */}
           <div className="tape-switch-wrap">
             <button
               type="button"
@@ -130,7 +130,7 @@ export default function LevelMap({
               onClick={() => setShowTapeDeck((v) => !v)}
             >
               <Disc3 size={14} strokeWidth={2.4} />
-              <span>{showTapeDeck ? '收起卡带盒' : '换一盘生活 / 外贸卡带'}</span>
+              <span>{showTapeDeck ? '收起课程列表' : '切换课程（生活 / 外贸）'}</span>
             </button>
           </div>
 
@@ -145,7 +145,7 @@ export default function LevelMap({
                     setManualLevelId('');
                   }}
                 >
-                  按路线顺着刷
+                  按顺序学习
                 </button>
                 {CHAPTERS.map((ch) => (
                   <button
@@ -157,7 +157,7 @@ export default function LevelMap({
                       setManualLevelId('');
                     }}
                   >
-                    {ch.code} · {ch.title}
+                    {ch.title}
                   </button>
                 ))}
               </div>
@@ -206,8 +206,8 @@ export default function LevelMap({
             <RotateCw size={15} strokeWidth={2.5} />
             <span>
               {dueSrsCount > 0
-                ? `记忆倒带：${dueSrsCount} 盘卡带到复习点了`
-                : `卡带收藏盒里有 ${activeReviewCount} 句待顺口`}
+                ? `有 ${dueSrsCount} 句旧内容到复习时间了`
+                : `复习本里有 ${activeReviewCount} 句待练习`}
             </span>
           </span>
           <ChevronRight size={16} strokeWidth={2.5} />

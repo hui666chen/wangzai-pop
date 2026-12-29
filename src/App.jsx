@@ -182,7 +182,7 @@ export default function App() {
       ...prev,
       favorites: toggleFavoriteItem(prev.favorites, item),
     }));
-    showToast(exists ? '已移出收藏夹' : '已存入卡带收藏夹');
+    showToast(exists ? '已移出收藏夹' : '已加入收藏夹');
   };
 
   const handleAddToReview = (item, reason) => {
@@ -215,7 +215,7 @@ export default function App() {
         r.id === id ? { ...r, mastered: true, practiceCount: (r.practiceCount || 0) + 1 } : r
       ),
     }));
-    showToast('已标记顺口 +10 XP');
+    showToast('已标记顺口');
   };
 
   const handleDeleteReview = (id) => {
@@ -261,19 +261,19 @@ export default function App() {
               setActiveTab('map');
             }}
           >
-            WANGZAI
+            旺仔口语
           </button>
 
           <div className="wz-top-pills">
             <span className="wz-top-tag mint">
-              DAY {String(streak).padStart(2, '0')}
+              连签 {streak} 天
             </span>
             <button
               type="button"
               className={`wz-top-tag ${state.speechRate === 0.75 ? 'yellow' : ''}`}
               onClick={() => updateSetting('speechRate', state.speechRate === 0.75 ? 1.0 : 0.75)}
             >
-              {state.speechRate === 0.75 ? '0.8X' : '1.0X'}
+              {state.speechRate === 0.75 ? '慢速' : '常速'}
             </button>
             <button
               type="button"
@@ -282,7 +282,7 @@ export default function App() {
                 updateSetting('assistLevel', state.assistLevel === 'nanny' ? 'minimal' : 'nanny')
               }
             >
-              {state.assistLevel === 'nanny' ? '辅助' : '挑战'}
+              {state.assistLevel === 'nanny' ? '带提示' : '挑战'}
             </button>
           </div>
         </header>
@@ -379,7 +379,7 @@ export default function App() {
             }}
           >
             <Disc3 size={18} strokeWidth={2.5} />
-            <span>PLAY</span>
+            <span>学习</span>
           </button>
 
           <button
@@ -391,7 +391,7 @@ export default function App() {
             }}
           >
             <Library size={18} strokeWidth={2.5} />
-            <span>TAPES</span>
+            <span>复习本</span>
             {activeReviews.length > 0 && <span className="wz-nav-badge">{activeReviews.length}</span>}
           </button>
 
@@ -404,7 +404,7 @@ export default function App() {
             }}
           >
             <MessageSquare size={18} strokeWidth={2.5} />
-            <span>CHAT</span>
+            <span>自由聊</span>
           </button>
 
           <button
@@ -416,7 +416,7 @@ export default function App() {
             }}
           >
             <SlidersHorizontal size={18} strokeWidth={2.5} />
-            <span>SET</span>
+            <span>设置</span>
           </button>
         </nav>
       )}

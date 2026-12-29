@@ -19,7 +19,7 @@ export default function CheckInCard({ checkInDates = [], todayLevelsCleared = 0 
       <div className="checkin-deck-head">
         <div className="checkin-deck-left">
           <span className={`mono-tag ${checkedToday ? 'mint' : 'yellow'}`}>
-            {checkedToday ? `CHECKED · ${todayLevelsCleared} TAPE` : 'TODAY · 待打卡'}
+            {checkedToday ? `今日已打卡 · 学了 ${todayLevelsCleared} 课` : '今日待打卡'}
           </span>
           <span className="streak-inline">
             连续 <strong>{streak}</strong> 天

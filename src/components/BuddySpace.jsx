@@ -35,7 +35,7 @@ export default function BuddySpace({
 
   const handleCopyWeChatLink = async () => {
     const link = buildWeChatShareLink(me);
-    const text = `[WANGZAI POP] ${me.name} 今日已学 ${formatStudyDuration(me.todaySeconds)}（${me.checkedToday ? '已打卡' : '待打卡'}，连胜 ${me.streak} 天）。点链接同步我的进度：${link}`;
+    const text = `【旺仔口语】${me.name} 今日已学 ${formatStudyDuration(me.todaySeconds)}（${me.checkedToday ? '已打卡' : '待打卡'}，连签 ${me.streak} 天）。点链接同步我的进度：${link}`;
     try {
       await navigator.clipboard.writeText(text);
       if (onToast) onToast('已复制进度链接，直接发微信给搭子');
@@ -55,7 +55,7 @@ export default function BuddySpace({
       token: token.trim(),
       friendSeat,
     });
-    const text = `[WANGZAI POP 双人自动同步] 点一下这个链接就自动绑定 P2 席位（不用注册 GitHub）：${inviteUrl}`;
+    const text = `【旺仔口语 · 双人自动同步】点一下这个链接就能自动绑定好友席位（不用注册 GitHub）：${inviteUrl}`;
     try {
       await navigator.clipboard.writeText(text);
       if (onToast) onToast('已复制 P2 一键绑定链接，发微信给对方点一下就行');
@@ -109,8 +109,8 @@ export default function BuddySpace({
     <section className="neo-card buddy-hud">
       <div className="buddy-hud-top">
         <div className="hud-title-row">
-          <span className="mono-tag yellow">2P ARCADE</span>
-          <span className="hud-sub">仅限 1 位搭子席位</span>
+          <span className="mono-tag yellow">双人打卡</span>
+          <span className="hud-sub">仅限 1 位好友</span>
         </div>
         <div className="hud-actions">
           <button
@@ -151,7 +151,7 @@ export default function BuddySpace({
           </div>
           <div className="seat-stats">
             <span className="mono-val">{formatStudyDuration(me.todaySeconds)}</span>
-            <span className="seat-state">{me.checkedToday ? 'OK' : '待打卡'}</span>
+            <span className="seat-state">{me.checkedToday ? '已打卡' : '未打卡'}</span>
           </div>
           <div className="seat-foot">
             连胜 {me.streak} 天 · 累计 {formatStudyDuration(me.totalSeconds)}
@@ -169,7 +169,7 @@ export default function BuddySpace({
               </div>
               <div className="seat-stats">
                 <span className="mono-val">{formatStudyDuration(buddy.todaySeconds || 0)}</span>
-                <span className="seat-state">{buddy.checkedToday ? 'OK' : '待打卡'}</span>
+                <span className="seat-state">{buddy.checkedToday ? '已打卡' : '未打卡'}</span>
               </div>
               <div className="seat-foot">
                 连胜 {buddy.streak || 0} 天 · 累计 {formatStudyDuration(buddy.totalSeconds || 0)}
@@ -246,7 +246,7 @@ export default function BuddySpace({
       {showCloudModal && (
         <div className="hud-drawer">
           <div className="drawer-head">
-            <span className="mono-tag mint">CLOUD AUTO SYNC</span>
+            <span className="mono-tag mint">自动同步设置</span>
             <button type="button" className="icon-x-mini" onClick={() => setShowCloudModal(false)}>
               <X size={14} strokeWidth={2.5} />
             </button>

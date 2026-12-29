@@ -34,12 +34,12 @@ export default function NotebookView({
     <div className="wz-stack">
       <section className="neo-card vault-head">
         <div className="tape-band" style={{ background: '#FFE066' }}>
-          <span className="tape-code">TAPE VAULT · 记忆卡带盒</span>
-          <span className="tape-stage-label">{srsItems.length} TAPES</span>
+          <span className="tape-code">复习本</span>
+          <span className="tape-stage-label">已学 {srsItems.length} 课</span>
         </div>
         <div className="vault-head-body">
           <div className="vault-desc">
-            刷过的每套骨架自动按 1天 → 3天 → 7天 → 15天 遗忘曲线排期倒带。
+            学过的句子会自动按 1天 → 3天 → 7天 → 15天 提醒你复习，防止说完就忘。
           </div>
           <div className="mode-tabs three">
             <button
@@ -47,7 +47,7 @@ export default function NotebookView({
               className={`mode-tab ${tab === 'srs' ? 'active' : ''}`}
               onClick={() => setTab('srs')}
             >
-              记忆曲线 ({srsItems.length})
+              自动复习 ({srsItems.length})
             </button>
             <button
               type="button"
@@ -71,8 +71,8 @@ export default function NotebookView({
         <>
           {srsItems.length === 0 ? (
             <div className="neo-card empty-box">
-              <div className="empty-title">卡带盒还是空的</div>
-              <div className="empty-sub">回首页花 2 分钟刷完第 1 盘卡带，就会自动存入遗忘曲线。</div>
+              <div className="empty-title">还没有学完的课程</div>
+              <div className="empty-sub">回首页花 2 分钟学完第 1 课，句子就会自动存到这里定期提醒复习。</div>
             </div>
           ) : (
             <div className="wz-stack">
@@ -286,8 +286,8 @@ export default function NotebookView({
         <>
           {state.favorites.length === 0 ? (
             <div className="neo-card empty-box">
-              <div className="empty-title">还没有收藏的骨架</div>
-              <div className="empty-sub">通关时点一下收藏，常用句型就会整齐归档在这里。</div>
+              <div className="empty-title">还没有收藏的句子</div>
+              <div className="empty-sub">学完课程时点一下收藏，常用的句子就会整齐存放在这里。</div>
             </div>
           ) : (
             <div className="wz-stack">

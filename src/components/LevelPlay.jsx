@@ -190,17 +190,17 @@ export default function LevelPlay({
 
     if (current && !cleared) {
       const openingLines = {
-        pattern_shadow: '先扫一眼骨架规律，点色块分段顺一遍嘴。',
+        pattern_shadow: '先看懂句型规律，再点色块分段跟读一遍。',
         pattern_drill: current.isComeback
-          ? '倒带重来一遍，这回肯定秒选。'
-          : '骨架不变连换 3 个场景词，学一盘顶四句。',
+          ? '再练一遍刚才做错的，这次肯定稳。'
+          : '句型不变，连换 3 个场景词，学 1 句顶 4 句。',
         lego_build: current.isComeback
-          ? '倒带再拼一遍，语序就稳了。'
-          : '按英语顺序咔哒拼起来，别在脑子里硬翻译。',
+          ? '再拼一遍，语序就彻底稳了。'
+          : '按英语顺序把整句拼起来，不用死背。',
         blind_recall: current.isSrsReview
-          ? '旧卡带刚好到遗忘点了，盲测一下记不记得。'
-          : '盖住字幕停两秒，试着自己从脑子里掏出来。',
-        multi_roleplay: `${current.partner?.name || '对方'} 会连续追问 3 轮，卡壳点右上角急救包。`,
+          ? '这句旧内容到复习时间了，考考自己还记得吗？'
+          : '盖住英文停两秒，试着自己说出来。',
+        multi_roleplay: `${current.partner?.name || '对方'} 会连续追问 3 轮，不会说就点右上角「看参考回复」。`,
       };
       setMascotMood(
         current.kind === 'pattern_shadow' || current.kind === 'multi_roleplay'
@@ -244,7 +244,7 @@ export default function LevelPlay({
         id: `${baseId}-comeback`,
         baseStepId: baseId,
         isComeback: true,
-        badge: 'REWIND · 错题倒带巩固',
+        badge: '再练一遍 · 错题巩固',
       },
     ]);
   };
@@ -321,7 +321,7 @@ export default function LevelPlay({
         const res = compareSpokenGently(current.item.en, finalTxt);
         setMatchResult(res);
         if (res.ratio >= 0.45) {
-          markStepWin(current.item, '跟读过关 +15 XP', res.feedback, 15);
+          markStepWin(current.item, '跟读过关', res.feedback, 15);
         } else {
           setMicNotice(res.feedback);
         }
@@ -332,7 +332,7 @@ export default function LevelPlay({
           const res = compareSpokenGently(current.item.en, finalTxt);
           setMatchResult(res);
           if (res.ratio >= 0.45) {
-            markStepWin(current.item, '跟读过关 +15 XP', res.feedback, 15);
+            markStepWin(current.item, '跟读过关', res.feedback, 15);
           }
         }
       },
@@ -359,7 +359,7 @@ export default function LevelPlay({
       setCombo((c) => c + 1);
       playTilePop(state.soundEnabled, drillIdx + 1);
       setMascotMood('happy');
-      setMascotSpeech(`第 ${drillIdx + 1} 变拿下，顺嘴跟读一遍原声。`);
+      setMascotSpeech(`第 ${drillIdx + 1} 句拿下，顺嘴跟读一遍原声。`);
       setTimeout(() => {
         speakText(activeDrill.fullEn, { rate: state.speechRate, voiceName: state.voiceName });
       }, 180);
@@ -367,8 +367,8 @@ export default function LevelPlay({
       if (drillIdx + 1 >= current.drills.length) {
         markStepWin(
           current.item,
-          'COMBO x3 全部拿下 +15 XP',
-          '同一套骨架连续换出 3 句真话，手感已经出来了。',
+          '3 组换词全部完成',
+          '同一个句型连续造出 3 句真话，手感已经出来了。',
           15
         );
       }
@@ -383,7 +383,7 @@ export default function LevelPlay({
     setDrillIdx((d) => d + 1);
     setDrillSolved(false);
     setMascotMood('idle');
-    setMascotSpeech(`第 ${drillIdx + 2} 变，换个真实场景词。`);
+    setMascotSpeech(`第 ${drillIdx + 2} 组，换个新场景。`);
   };
 
   // ==================== STEP 3 ====================
@@ -403,7 +403,7 @@ export default function LevelPlay({
         setTimeout(() => {
           speakText(current.item.en, { rate: state.speechRate, voiceName: state.voiceName });
         }, 280);
-        markStepWin(current.item, '语序拼装完成 +15 XP', current.item.orderTip, 15);
+        markStepWin(current.item, '拼句完成', current.item.orderTip, 15);
       } else {
         setTimeout(() => {
           nudgeMascot('语序差一点，点上面词块退回重排，或者要提示。', 'lego-tray', true);
@@ -458,10 +458,10 @@ export default function LevelPlay({
       const nextStageInfo = getStageInfo((current.srsStage || 0) + 1);
       markStepWin(
         current.item,
-        current.isSrsReview ? `记忆升级 → ${nextStageInfo.short} +15 XP` : '脱稿提取成功 +15 XP',
+        current.isSrsReview ? `复习成功 → ${nextStageInfo.short}` : '记住了！',
         current.isSrsReview
-          ? `已排在「${nextStageInfo.nextText}」再检查一次。`
-          : current.item.orderTip || '不看字幕自己掏出来，才算真正记住。',
+          ? `下次会在「${nextStageInfo.nextText}」再提醒你。`
+          : current.item.orderTip || '不看英文也能自己想出来，才算真记住。',
         15
       );
     } else {
@@ -469,9 +469,9 @@ export default function LevelPlay({
         scheduleComeback(current);
       }
       setMascotMood('nudge');
-      setMascotSpeech('没关系，已加入关尾倒带，待会顺手再过一次。');
+      setMascotSpeech('没关系，本课最后再顺手练它一遍。');
       setPassed(true);
-      setBannerText('已加入关尾倒带巩固');
+      setBannerText('已安排在最后再练 1 遍');
       setBannerTip(current.item.orderTip || `多听一遍：${current.item.en}`);
       playSoftTap(state.soundEnabled);
     }
@@ -512,8 +512,8 @@ export default function LevelPlay({
       speakText(replyObj.en, { rate: state.speechRate, voiceName: state.voiceName });
       markStepWin(
         current.item,
-        'LIVE TAPE 3 轮通关 +20 XP',
-        `和 ${current.partner.name} 的 3 轮真实对话录好了，可以点上方按钮整盘回放。`,
+        '3 轮对话全部完成',
+        `和 ${current.partner.name} 的 3 轮对话完成了，可以点上方按钮整段回放。`,
         20
       );
     } else {
@@ -678,7 +678,7 @@ export default function LevelPlay({
   const handleShareWinToBuddy = async () => {
     const me = buildMySnapshot(state);
     const link = buildWeChatShareLink(me);
-    const text = `[WANGZAI POP] ${me.name} 刚通关 ${level.tapeCode}「${level.patternFormula}」（今日 ${formatStudyDuration(me.todaySeconds)}，连胜 ${me.streak} 天）。同步进度：${link}`;
+    const text = `【旺仔口语】${me.name} 刚学完「${level.title}」（今日已学 ${formatStudyDuration(me.todaySeconds)}，连签 ${me.streak} 天）。点链接同步进度：${link}`;
     try {
       await navigator.clipboard.writeText(text);
       if (onToast) onToast('已复制战报链接，发微信给搭子');
@@ -697,24 +697,23 @@ export default function LevelPlay({
       <div className="wz-stack">
         <div className="neo-card clear-card">
           <div className="tape-band" style={{ background: '#A5F3C4' }}>
-            <span className="tape-code">{level.tapeCode} · CLEARED</span>
-            <span className="tape-stage-label">DAY {String(streak).padStart(2, '0')}</span>
+            <span className="tape-code">{level.tapeCode} · 已完成</span>
+            <span className="tape-stage-label">连签 {streak} 天</span>
           </div>
 
           <div className="clear-body">
             <MascotWangzai mood="party" compact={false} />
 
-            <h2 className="clear-title">本盘卡带已收录</h2>
+            <h2 className="clear-title">本课完成，今日打卡成功</h2>
 
             <div className="clear-stats-row">
-              <span className="mono-tag yellow">+{earnedBeans} XP</span>
-              <span className="mono-tag sky">{formatStudyDuration(sessionSeconds)}</span>
-              <span className="mono-tag mint">连胜 {streak} 天</span>
+              <span className="mono-tag sky">本次 {formatStudyDuration(sessionSeconds)}</span>
+              <span className="mono-tag mint">连续 {streak} 天</span>
             </div>
 
             <div className="clear-trophy">
               <div className="tape-formula-bar" style={{ marginBottom: 8 }}>
-                <span className="formula-tag">骨架</span>
+                <span className="formula-tag">句型</span>
                 <span className="formula-text">{level.patternFormula}</span>
               </div>
               <div className="tape-en">{level.hero.en}</div>
@@ -722,7 +721,7 @@ export default function LevelPlay({
 
               {level.drills && level.drills.length > 0 && (
                 <div className="clear-drills">
-                  <div className="clear-drills-head">同时解锁 3 句换词实战（点可重听）</div>
+                  <div className="clear-drills-head">本课一起学会的 3 句拓展（点一下重听）</div>
                   {level.drills.map((d, dI) => (
                     <button
                       key={dI}
@@ -773,7 +772,7 @@ export default function LevelPlay({
                   className="neo-btn ink big-play-cta"
                   onClick={() => onSelectLevel(nextLevel.id)}
                 >
-                  <span>刷下一盘 · {nextLevel.tapeCode}</span>
+                  <span>继续学下一课：{nextLevel.title}</span>
                   <ArrowRight size={17} strokeWidth={2.6} />
                 </button>
               )}
@@ -835,7 +834,7 @@ export default function LevelPlay({
             <div className="step-stack">
               <div className="logic-box">
                 <div className="tape-formula-bar">
-                  <span className="formula-tag">骨架</span>
+                  <span className="formula-tag">句型</span>
                   <span className="formula-text">{current.patternFormula}</span>
                 </div>
                 <div className="logic-zh">{current.patternZh}</div>
@@ -885,7 +884,7 @@ export default function LevelPlay({
                       speakText(current.item.en, { rate: 0.75, voiceName: state.voiceName })
                     }
                   >
-                    <Gauge size={14} strokeWidth={2.5} /> 0.8X 慢速
+                    <Gauge size={14} strokeWidth={2.5} /> 慢速
                   </button>
                   <button
                     type="button"
@@ -894,7 +893,7 @@ export default function LevelPlay({
                       speakText(current.item.en, { rate: 1.0, voiceName: state.voiceName })
                     }
                   >
-                    <Volume2 size={14} strokeWidth={2.5} /> 1.0X 常速
+                    <Volume2 size={14} strokeWidth={2.5} /> 常速
                   </button>
                   {isSpeechRecognitionSupported() && !passed && (
                     <button
@@ -919,13 +918,13 @@ export default function LevelPlay({
                   onClick={() =>
                     markStepWin(
                       current.item,
-                      'SIDE A 骨架吃透 +10 XP',
-                      '下一步保持骨架不变，连换 3 个场景词。',
+                      '句型看懂了',
+                      '下一步保持句型不变，连换 3 个场景词。',
                       10
                     )
                   }
                 >
-                  <span>顺嘴了，进入换词连击 x3</span>
+                  <span>听懂了，进入换词练习</span>
                   <ArrowRight size={17} strokeWidth={2.6} />
                 </button>
               )}
@@ -944,7 +943,7 @@ export default function LevelPlay({
                       key={dI}
                       className={`round-pill ${isDone ? 'done' : ''} ${isCurr ? 'curr' : ''}`}
                     >
-                      {isDone ? <Check size={12} strokeWidth={3} /> : `0${dI + 1}`} 第 {dI + 1} 变
+                      {isDone ? <Check size={12} strokeWidth={3} /> : `${dI + 1}`} 第 {dI + 1} 组
                     </div>
                   );
                 })}
@@ -1009,7 +1008,7 @@ export default function LevelPlay({
 
               {drillSolved && !passed && (
                 <button type="button" className="neo-btn ink big-play-cta" onClick={handleNextDrillRound}>
-                  <span>下一变 ({drillIdx + 2}/{current.drills.length})</span>
+                  <span>下一组 ({drillIdx + 2}/{current.drills.length})</span>
                   <ArrowRight size={17} strokeWidth={2.6} />
                 </button>
               )}
@@ -1152,7 +1151,7 @@ export default function LevelPlay({
                           className="neo-btn yellow"
                           onClick={() => handleBlindSelfCheck(false)}
                         >
-                          差一点，关尾倒带
+                          差一点，待会再练 1 遍
                         </button>
                         <button
                           type="button"
@@ -1228,7 +1227,7 @@ export default function LevelPlay({
               {passed && rpHistory.length > 0 && (
                 <button type="button" className="neo-btn yellow big-play-cta" onClick={handleReplayFullRoleplay}>
                   {rpReplayingAll ? <Square size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
-                  <span>{rpReplayingAll ? '停止回放' : '回放整盘 3 轮实战对话'}</span>
+                  <span>{rpReplayingAll ? '停止回放' : '完整回放刚才的 3 轮对话'}</span>
                 </button>
               )}
 
@@ -1283,7 +1282,7 @@ export default function LevelPlay({
                       }}
                     >
                       <LifeBuoy size={13} strokeWidth={2.5} />
-                      <span>{rpRescueOpen ? '收起提示' : '卡壳急救包'}</span>
+                      <span>{rpRescueOpen ? '收起提示' : '看参考回复'}</span>
                     </button>
                   </div>
 
@@ -1330,7 +1329,7 @@ export default function LevelPlay({
                   ) : (
                     <div className="stage-box center" style={{ padding: 12 }}>
                       <span className="stage-zh">
-                        挑战模式：直接按麦克风开口回话，卡壳点右上角「卡壳急救包」。
+                        挑战模式：直接按麦克风开口回话，不会说就点右上角「看参考回复」。
                       </span>
                     </div>
                   )}
@@ -1450,7 +1449,7 @@ export default function LevelPlay({
           </div>
           {bannerTip && <div className="win-tip">{bannerTip}</div>}
           <button type="button" className="neo-btn ink big-play-cta" onClick={handleGoNext}>
-            <span>{idx + 1 >= queue.length ? '盖章收录本盘卡带' : '继续下一步'}</span>
+            <span>{idx + 1 >= queue.length ? '完成本课并打卡' : '继续下一步'}</span>
             <ArrowRight size={17} strokeWidth={2.6} />
           </button>
         </div>

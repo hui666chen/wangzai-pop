@@ -4,12 +4,12 @@
 export const SRS_INTERVAL_DAYS = [1, 3, 7, 15, 30];
 
 export const SRS_STAGE_META = [
-  { stage: 0, label: '新入库', short: 'Lv.0', color: '#FF7A59', pct: 20, nextText: '明天自动倒带' },
-  { stage: 1, label: '1 天巩固', short: 'Lv.1', color: '#FFE066', pct: 40, nextText: '3 天后倒带' },
-  { stage: 2, label: '3 天留存', short: 'Lv.2', color: '#BAE6FD', pct: 60, nextText: '7 天后倒带' },
-  { stage: 3, label: '7 天长记', short: 'Lv.3', color: '#C7D2FE', pct: 80, nextText: '15 天后倒带' },
-  { stage: 4, label: '15 天熟练', short: 'Lv.4', color: '#A5F3C4', pct: 92, nextText: '30 天终极巩固' },
-  { stage: 5, label: '已焊牢', short: 'MAX', color: '#34D399', pct: 100, nextText: '已入长期记忆' },
+  { stage: 0, label: '刚学会', short: '第 1 轮', color: '#FF7A59', pct: 20, nextText: '明天提醒复习' },
+  { stage: 1, label: '1 天巩固', short: '第 2 轮', color: '#FFE066', pct: 40, nextText: '3 天后复习' },
+  { stage: 2, label: '3 天留存', short: '第 3 轮', color: '#BAE6FD', pct: 60, nextText: '7 天后复习' },
+  { stage: 3, label: '7 天记住', short: '第 4 轮', color: '#C7D2FE', pct: 80, nextText: '15 天后复习' },
+  { stage: 4, label: '15 天熟练', short: '第 5 轮', color: '#A5F3C4', pct: 92, nextText: '30 天后巩固' },
+  { stage: 5, label: '已掌握', short: '已掌握', color: '#34D399', pct: 100, nextText: '已牢记' },
 ];
 
 const DAY_MS = 24 * 60 * 60 * 1000;

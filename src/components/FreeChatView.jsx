@@ -240,7 +240,7 @@ export default function FreeChatView({
     <div className="wz-stack">
       <section className="neo-card vault-head">
         <div className="tape-band" style={{ background: '#BAE6FD' }}>
-          <span className="tape-code">FREE CHAT · 自由陪练</span>
+          <span className="tape-code">自由聊</span>
           <button
             type="button"
             className="neo-mini-btn text-btn"

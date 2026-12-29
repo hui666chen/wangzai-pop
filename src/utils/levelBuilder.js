@@ -39,12 +39,12 @@ export const ORDERED_LEVELS = UNITS.map((unit, idx) => {
     ...unit,
     category: unit.stageId,
     levelNumber: idx + 1,
-    tapeCode: `TAPE #${String(idx + 1).padStart(2, '0')} · ${meta.code}`,
+    tapeCode: `第 ${idx + 1} 课`,
     bandColor: meta.bandColor,
     hero: {
       ...unit.hero,
       id: unit.id,
-      tapeCode: `TAPE #${String(idx + 1).padStart(2, '0')}`,
+      tapeCode: `第 ${idx + 1} 课`,
       patternFormula: unit.patternFormula,
       patternZh: unit.patternZh,
       nativeTip: unit.nativeTip,
@@ -74,8 +74,8 @@ export function buildLevelChallenges(level, dueSrsCard = null) {
       kind: 'blind_recall',
       isSrsReview: true,
       srsStage: dueSrsCard.stage || 1,
-      badge: 'MEMORY · 遗忘曲线倒带',
-      prompt: '这盘旧卡带刚好到遗忘点了，遮住英文还能掏出来吗？',
+      badge: '复习热身 · 上次学过',
+      prompt: '这句刚好到复习时间了，遮住英文还能想起来吗？',
       item: dueSrsCard,
     });
   }
@@ -83,8 +83,8 @@ export function buildLevelChallenges(level, dueSrsCard = null) {
   challenges.push({
     id: `${level.id}-s1`,
     kind: 'pattern_shadow',
-    badge: 'SIDE A · 骨架拆解与跟读',
-    prompt: level.canDo || '先看懂这套万能骨架，再按意群顺一遍嘴',
+    badge: '第 1 步 · 听懂并跟读',
+    prompt: level.canDo || '先看懂这个句型，再分段跟读一遍',
     patternFormula: level.patternFormula,
     patternZh: level.patternZh,
     nativeTip: level.nativeTip,
@@ -98,8 +98,8 @@ export function buildLevelChallenges(level, dueSrsCard = null) {
   challenges.push({
     id: `${level.id}-s2`,
     kind: 'pattern_drill',
-    badge: 'COMBO x3 · 万能换词连击',
-    prompt: '骨架不变，连续换 3 个真实场景词，一盘顶四句',
+    badge: '第 2 步 · 换词造句 (3 组)',
+    prompt: '句型不变，连换 3 个场景词，学 1 句顶 4 句',
     patternFormula: level.patternFormula,
     drills,
     item: hero,
@@ -112,8 +112,8 @@ export function buildLevelChallenges(level, dueSrsCard = null) {
   challenges.push({
     id: `${level.id}-s3`,
     kind: 'lego_build',
-    badge: 'BLOCKS · 语序积木拼装',
-    prompt: '按英语语序把整句咔哒拼起来',
+    badge: '第 3 步 · 拼出完整句子',
+    prompt: '按英语顺序把整句拼起来',
     item: { ...hero, blocks },
     tiles: deterministicShuffle(
       blocks.map((b, i) => ({ ...b, tileId: `t-${i}` })),
@@ -124,15 +124,15 @@ export function buildLevelChallenges(level, dueSrsCard = null) {
   challenges.push({
     id: `${level.id}-s4`,
     kind: 'blind_recall',
-    badge: 'RECALL · 脱稿预期提取',
-    prompt: '合上字幕，停 2 秒自己从脑子里掏出这句英文',
+    badge: '第 4 步 · 盖住英文背一遍',
+    prompt: '盖住英文停 2 秒，试着自己说出来',
     item: hero,
   });
 
   challenges.push({
     id: `${level.id}-s5`,
     kind: 'multi_roleplay',
-    badge: 'LIVE TAPE · 3 轮真实追问',
+    badge: '第 5 步 · 3 轮模拟对话',
     prompt: level.roleplay?.setting || '进入 3 轮真实对话，对方会顺着你的话追问',
     partner: level.roleplay?.partner || { name: 'Mia', role: '对话搭子', avatar: 'NPC' },
     turns: level.roleplay?.turns || [],

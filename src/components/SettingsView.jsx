@@ -15,8 +15,8 @@ export default function SettingsView({
     <div className="wz-stack">
       <section className="neo-card vault-head">
         <div className="tape-band" style={{ background: '#C7D2FE' }}>
-          <span className="tape-code">CONSOLE SETTINGS · 掌机设置</span>
-          <span className="tape-stage-label">v1.0</span>
+          <span className="tape-code">设置</span>
+          <span className="tape-stage-label">旺仔口语</span>
         </div>
 
         <div className="vault-head-body wz-stack">
@@ -101,7 +101,7 @@ export default function SettingsView({
       {/* Install on Phone */}
       <section className="neo-card vault-item">
         <div className="between-row">
-          <span className="mono-tag mint">ADD TO HOME SCREEN</span>
+          <span className="mono-tag mint">添加到手机桌面</span>
           <Smartphone size={16} strokeWidth={2.5} />
         </div>
         <div className="setting-sub" style={{ lineHeight: 1.6 }}>
